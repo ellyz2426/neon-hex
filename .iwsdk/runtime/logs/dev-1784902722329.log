@@ -10,3 +10,59 @@
   ➜  Local:   http://localhost:5173/
   ➜  Network: http://198.19.0.2:5173/
 🖥️  IWSDK: Using SwiftShader (software rendering) — no GPU detected
+2:21:16 PM [vite] (client) page reload src/game-system.ts
+2:21:22 PM [vite] (client) page reload src/game-system.ts
+2:21:56 PM [vite] (client) page reload src/game-system.ts
+2:22:06 PM [vite] (client) page reload src/game-system.ts
+2:22:14 PM [vite] (client) page reload src/game-system.ts
+2:22:21 PM [vite] (client) page reload src/game-system.ts
+[browser] [PanelUISystem] Error loading panel for entity 16: TypeError: Failed to fetch
+    at PanelUISystem.loadPanel (http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44853:30)
+    at http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44820:12
+    at QueryManager.updateEntity (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:1207:11)
+    at Entity.addComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:250:25)
+    at http://localhost:5173/src/index.ts?t=1784902934600:89:10
+[browser] [PanelUISystem] Error loading panel for entity 15: TypeError: Failed to fetch
+    at PanelUISystem.loadPanel (http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44853:30)
+    at http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44820:12
+    at QueryManager.updateEntity (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:1207:11)
+    at Entity.addComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:250:25)
+    at http://localhost:5173/src/index.ts?t=1784902934600:89:10
+[browser] [PanelUISystem] Error loading panel for entity 13: TypeError: Failed to fetch
+[browser] [PanelUISystem] Error loading panel for entity 14: TypeError: Failed to fetch
+    at PanelUISystem.loadPanel (http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44853:30)
+    at http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44820:12
+    at QueryManager.updateEntity (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:1207:11)
+    at Entity.addComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:250:25)
+    at http://localhost:5173/src/index.ts?t=1784902934600:89:10
+[browser] [PanelUISystem] Error loading panel for entity 12: TypeError: Failed to fetch
+[browser] [PanelUISystem] Error loading panel for entity 11: TypeError: Failed to fetch
+[browser] [PanelUISystem] Error loading panel for entity 17: TypeError: Failed to fetch
+    at PanelUISystem.loadPanel (http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44853:30)
+    at http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44820:12
+    at QueryManager.updateEntity (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:1207:11)
+    at Entity.addComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:250:25)
+    at http://localhost:5173/src/index.ts?t=1784902934600:89:10
+[browser] [PanelUISystem] Error loading panel for entity 18: TypeError: Failed to fetch
+    at PanelUISystem.loadPanel (http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44853:30)
+    at http://localhost:5173/node_modules/.vite/deps/chunk-VL46XR5Q.js?v=8d6f0a64:44820:12
+    at QueryManager.updateEntity (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:1207:11)
+    at Entity.addComponent (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:250:25)
+    at http://localhost:5173/src/index.ts?t=1784902934600:89:10
+2:22:47 PM [vite] (client) page reload src/game-system.ts
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+

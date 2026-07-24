@@ -186,6 +186,9 @@ export class GameSystem extends createSystem({
   // Last move strength (Dijkstra delta, reported to UI)
   lastMoveStrength = 0;
 
+  // Last move marker
+  private lastMoveRing: Mesh | null = null;
+
   init() {
     this.boardGroup = new Group();
     this.boardGroup.position.set(0, 0.85, -1.6);
@@ -539,6 +542,24 @@ export class GameSystem extends createSystem({
     (cell.edges.material as LineBasicMaterial).color.set(c);
     (cell.edges.material as LineBasicMaterial).opacity = 0.8;
 
+    // Last-move ring marker
+    if (this.lastMoveRing) {
+      this.lastMoveRing.parent?.remove(this.lastMoveRing);
+      this.lastMoveRing = null;
+    }
+    const ringGeo = new CylinderGeometry(this.hexSize * 0.8, this.hexSize * 0.8, 0.005, 24);
+    const ringMat = new MeshStandardMaterial({
+      color: new Color('#ffffff'),
+      emissive: new Color('#ffffff'),
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.6,
+    });
+    const ring = new Mesh(ringGeo, ringMat);
+    ring.position.y = 0.13;
+    cell.group.add(ring);
+    this.lastMoveRing = ring;
+
     // Fire placement effect
     const worldPos = this.boardGroup.localToWorld(cell.group.position.clone());
     this.onPlaceEffect?.(worldPos.x, worldPos.y, worldPos.z, c);
@@ -778,6 +799,11 @@ export class GameSystem extends createSystem({
     this.onConnectionsChanged?.();
     this.onThreatPathChanged?.();
     this.updateAdjacentGlow();
+    // Clear last-move ring
+    if (this.lastMoveRing) {
+      this.lastMoveRing.parent?.remove(this.lastMoveRing);
+      this.lastMoveRing = null;
+    }
     this.onStateChange?.();
     return true;
   }
@@ -1437,6 +1463,14 @@ export class GameSystem extends createSystem({
   getFormattedTime(seconds: number): string { const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60); return `${m}:${s.toString().padStart(2, '0')}`; }
 
   update(delta: number) {
+    // Last-move ring pulse
+    if (this.lastMoveRing) {
+      const et = this.gameElapsed;
+      const pulse = 0.5 + Math.sin(et * 3) * 0.15;
+      (this.lastMoveRing.material as MeshStandardMaterial).opacity = pulse;
+      (this.lastMoveRing.material as MeshStandardMaterial).emissiveIntensity = 0.6 + Math.sin(et * 2.5) * 0.3;
+    }
+
     // Animate stone scale-up and undo shrink-down
     for (let r = 0; r < this.boardSize; r++) {
       for (let q = 0; q < this.boardSize; q++) {
@@ -1695,6 +1729,18 @@ export class GameSystem extends createSystem({
         this.territoryDb = 0.3;
         this.onPlaySound?.('click');
         this.updateTerritoryOverlay();
+      }
+
+      // Zoom controls (+/- keys)
+      this.zoomDb -= delta;
+      if (this.zoomDb <= 0) {
+        if (kb.getKeyDown('Equal') || kb.getKeyDown('NumpadAdd')) {
+          this.targetZoom = Math.min(1.5, this.targetZoom + 0.1);
+          this.zoomDb = 0.15;
+        } else if (kb.getKeyDown('Minus') || kb.getKeyDown('NumpadSubtract')) {
+          this.targetZoom = Math.max(0.5, this.targetZoom - 0.1);
+          this.zoomDb = 0.15;
+        }
       }
     }
 
