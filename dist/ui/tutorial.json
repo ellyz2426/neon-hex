@@ -62,7 +62,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Controls"
+          "Swap Rule"
         ],
         "properties": {
           "class": "section"
@@ -73,7 +73,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Keyboard: Arrow keys to move cursor, Space/Enter to place, Z to undo (Zen mode), Esc to pause."
+          "In Classic and Speed modes, after your first move, the AI may choose to swap — taking your stone as its own. This balances first-move advantage."
         ],
         "properties": {
           "class": "text"
@@ -84,10 +84,10 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "VR: Thumbstick to navigate, Trigger/A to place, B to pause, Y to undo."
+          "Controls"
         ],
         "properties": {
-          "class": "text"
+          "class": "section"
         },
         "dataUid": "uid-9"
       },
@@ -95,10 +95,10 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Strategy Tips"
+          "Keyboard: Arrow keys to move cursor, Space/Enter to place, Z to undo (Zen mode), Esc to pause."
         ],
         "properties": {
-          "class": "section"
+          "class": "text"
         },
         "dataUid": "uid-10"
       },
@@ -106,7 +106,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Control the center for the strongest position"
+          "VR: Thumbstick to navigate, Trigger/A to place, B to pause, Y to undo."
         ],
         "properties": {
           "class": "text"
@@ -117,12 +117,34 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
+          "Strategy Tips"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-12"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Control the center for the strongest position"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-13"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
           "- Build bridges: two stones connected by two shared empty neighbors form an unblockable virtual connection"
         ],
         "properties": {
           "class": "text"
         },
-        "dataUid": "uid-12"
+        "dataUid": "uid-14"
       },
       {
         "sourceTag": "text",
@@ -133,7 +155,7 @@
         "properties": {
           "class": "text"
         },
-        "dataUid": "uid-13"
+        "dataUid": "uid-15"
       },
       {
         "sourceTag": "text",
@@ -145,7 +167,7 @@
           "name": "btn-back",
           "class": "back-btn"
         },
-        "dataUid": "uid-14"
+        "dataUid": "uid-16"
       }
     ],
     "properties": {},
@@ -202,7 +224,7 @@
         "column": 0
       },
       "end": {
-        "line": 21,
+        "line": 23,
         "column": 8
       }
     },
@@ -313,7 +335,7 @@
       },
       "end": {
         "line": 13,
-        "column": 39
+        "column": 40
       }
     },
     "uid-8": {
@@ -323,7 +345,7 @@
       },
       "end": {
         "line": 14,
-        "column": 122
+        "column": 172
       }
     },
     "uid-9": {
@@ -333,7 +355,7 @@
       },
       "end": {
         "line": 15,
-        "column": 98
+        "column": 39
       }
     },
     "uid-10": {
@@ -343,7 +365,7 @@
       },
       "end": {
         "line": 16,
-        "column": 44
+        "column": 122
       }
     },
     "uid-11": {
@@ -353,7 +375,7 @@
       },
       "end": {
         "line": 17,
-        "column": 75
+        "column": 98
       }
     },
     "uid-12": {
@@ -363,7 +385,7 @@
       },
       "end": {
         "line": 18,
-        "column": 134
+        "column": 44
       }
     },
     "uid-13": {
@@ -373,7 +395,7 @@
       },
       "end": {
         "line": 19,
-        "column": 103
+        "column": 75
       }
     },
     "uid-14": {
@@ -383,6 +405,26 @@
       },
       "end": {
         "line": 20,
+        "column": 134
+      }
+    },
+    "uid-15": {
+      "start": {
+        "line": 21,
+        "column": 2
+      },
+      "end": {
+        "line": 21,
+        "column": 103
+      }
+    },
+    "uid-16": {
+      "start": {
+        "line": 22,
+        "column": 2
+      },
+      "end": {
+        "line": 22,
         "column": 52
       }
     }

@@ -72,6 +72,19 @@ function applyTheme(colorIdx: number) {
   l2.color.copy(ac);
 }
 
+// === Camera adjustment per board size ===
+function adjustCamera(size: number) {
+  const cam = world.camera;
+  if (size === 7) {
+    cam.position.set(0, 1.6, 0.3);
+  } else if (size === 11) {
+    cam.position.set(0, 1.8, 0.8);
+  } else {
+    cam.position.set(0, 1.6, 0);
+  }
+  cam.lookAt(0, 1.2, -2);
+}
+
 // === Panel Entities ===
 const pY = 1.4, pZ = -2.0;
 const panelDefs: { key: string; config: string; pos: [number, number, number]; show: boolean }[] = [
@@ -117,4 +130,5 @@ ui.setRefs({
   panels: panelEntities,
   positions: panelPositions,
   onThemeChange: applyTheme,
+  onCameraAdjust: adjustCamera,
 });

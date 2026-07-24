@@ -13,6 +13,7 @@ import {
   Hovered,
   Pressed,
   InputComponent,
+  SphereGeometry,
 } from '@iwsdk/core';
 
 // === Types ===
@@ -120,12 +121,26 @@ export class GameSystem extends createSystem({
   // Pressed debounce
   private pressDebounce = 0;
 
+  // Swap rule (pie rule)
+  swapAvailable = false;
+  swapUsed = false;
+
+  // Coordinate labels
+  private labelMeshes: Mesh[] = [];
+
+  // Win path sequential reveal
+  private winPathCells: { q: number; r: number }[] = [];
+  private winRevealIdx = 0;
+  private winRevealTimer = 0;
+  private winRevealing = false;
+
   // Callbacks
   onStateChange: (() => void) | null = null;
   onAchievement: ((id: string) => void) | null = null;
   onPlaySound: ((sound: string) => void) | null = null;
   onWinPath: ((path: { q: number; r: number }[]) => void) | null = null;
   onPlaceEffect: ((x: number, y: number, z: number, color: string) => void) | null = null;
+  onCameraAdjust: ((size: number) => void) | null = null;
   // Screen state (set by UI system)
   screenState: string = 'menu';
 
@@ -218,6 +233,10 @@ export class GameSystem extends createSystem({
     }
 
     this.createEdgeIndicators(colors);
+    this.createCoordinateLabels(colors);
+
+    // Notify camera adjustment based on board size
+    this.onCameraAdjust?.(N);
 
     // Cursor
     if (this.cursorMesh) {
@@ -270,6 +289,51 @@ export class GameSystem extends createSystem({
     }
   }
 
+  createCoordinateLabels(colors: { p1: string; p2: string }) {
+    // Clear existing labels
+    for (const m of this.labelMeshes) {
+      m.parent?.remove(m);
+    }
+    this.labelMeshes = [];
+
+    const N = this.boardSize;
+    const dotSize = this.hexSize * 0.06;
+
+    // Column labels (left side — letters A-K)
+    for (let q = 0; q < N; q++) {
+      const [x, , z] = this.hexToWorld(q, -1.2);
+      const geo = new SphereGeometry(dotSize, 6, 6);
+      const mat = new MeshStandardMaterial({
+        color: new Color(colors.p2),
+        emissive: new Color(colors.p2),
+        emissiveIntensity: 0.6,
+        transparent: true,
+        opacity: 0.7,
+      });
+      const dot = new Mesh(geo, mat);
+      dot.position.set(x, 0, z);
+      this.boardGroup.add(dot);
+      this.labelMeshes.push(dot);
+    }
+
+    // Row labels (left side — numbers 1-11)
+    for (let r = 0; r < N; r++) {
+      const [x, , z] = this.hexToWorld(-1.2, r);
+      const geo = new SphereGeometry(dotSize, 6, 6);
+      const mat = new MeshStandardMaterial({
+        color: new Color(colors.p1),
+        emissive: new Color(colors.p1),
+        emissiveIntensity: 0.6,
+        transparent: true,
+        opacity: 0.7,
+      });
+      const dot = new Mesh(geo, mat);
+      dot.position.set(x, 0, z);
+      this.boardGroup.add(dot);
+      this.labelMeshes.push(dot);
+    }
+  }
+
   updateCursorPosition() {
     if (!this.cursorMesh) return;
     const [x, y, z] = this.hexToWorld(this.cursorQ, this.cursorR);
@@ -296,6 +360,11 @@ export class GameSystem extends createSystem({
     this.isAIThinking = false;
     this.pendingAchievement = '';
     this.hoveredCell = null;
+    this.swapAvailable = false;
+    this.swapUsed = false;
+    this.winRevealing = false;
+    this.winPathCells = [];
+    this.winRevealIdx = 0;
     this.createBoard();
     if (mode === 'challenge') this.placeChallengeStonesForAI();
     this.onStateChange?.();
@@ -408,6 +477,10 @@ export class GameSystem extends createSystem({
     if (this.moveHistory.length === 1) {
       const center = Math.floor(this.boardSize / 2);
       if (q === center && r === center) this.checkAchievement('center_first');
+      // Enable swap rule for classic/speed modes after first move
+      if (this.gameMode === 'classic' || this.gameMode === 'speed') {
+        this.swapAvailable = true;
+      }
     }
 
     const winPath = this.checkWin(player);
@@ -415,6 +488,11 @@ export class GameSystem extends createSystem({
       this.isGameOver = true;
       this.winner = player;
       this.gameElapsed = (Date.now() - this.gameStartTime) / 1000;
+      // Start sequential win path reveal
+      this.winPathCells = winPath;
+      this.winRevealIdx = 0;
+      this.winRevealTimer = 0;
+      this.winRevealing = true;
       this.onWinPath?.(winPath);
       if (player === 1) { this.onPlaySound?.('win'); this.updateStatsOnWin(); }
       else { this.onPlaySound?.('lose'); this.updateStatsOnLoss(); }
@@ -424,9 +502,52 @@ export class GameSystem extends createSystem({
 
     this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
     this.updateCursorPosition();
+
+    // After first move, AI might swap in classic/speed
+    if (this.swapAvailable && this.currentPlayer === 2 && this.gameMode !== 'twoplayer') {
+      if (this.shouldAISwap(q, r)) {
+        this.performSwap();
+        this.swapAvailable = false;
+        return true;
+      }
+      this.swapAvailable = false;
+    }
+
     if (this.gameMode !== 'twoplayer' && this.currentPlayer === 2) this.startAIThink();
     this.onStateChange?.();
     return true;
+  }
+
+  shouldAISwap(lastQ: number, lastR: number): boolean {
+    // AI swaps if the first move is on or near center (strong opening)
+    const center = Math.floor(this.boardSize / 2);
+    const dist = Math.abs(lastQ - center) + Math.abs(lastR - center);
+    if (this.difficulty === 'hard') return dist <= 1;
+    if (this.difficulty === 'medium') return dist === 0;
+    return false; // easy never swaps
+  }
+
+  performSwap() {
+    // Swap: AI takes P1's first stone and becomes P1, original P1 becomes P2
+    const firstMove = this.moveHistory[0];
+    if (!firstMove) return;
+    const { q, r } = firstMove;
+
+    // Remove P1's stone visually
+    const cell = this.cells[r][q];
+    if (cell.stoneMesh) { cell.group.remove(cell.stoneMesh); cell.stoneMesh = null; }
+
+    // Reassign to P2 (AI)
+    this.board[r][q] = 2;
+    cell.owner = 2;
+    this.moveHistory[0].player = 2;
+    this.placeStoneVisual(q, r, 2);
+
+    this.swapUsed = true;
+    this.currentPlayer = 1; // P1's turn again
+    this.updateCursorPosition();
+    this.onPlaySound?.('undo');
+    this.onStateChange?.();
   }
 
   undoMove(): boolean {
@@ -728,6 +849,45 @@ export class GameSystem extends createSystem({
       }
     }
 
+    // Sequential win path reveal
+    if (this.winRevealing && this.winPathCells.length > 0) {
+      this.winRevealTimer += delta;
+      if (this.winRevealTimer >= 0.08 && this.winRevealIdx < this.winPathCells.length) {
+        this.winRevealTimer = 0;
+        const pc = this.winPathCells[this.winRevealIdx];
+        const cell = this.cells[pc.r]?.[pc.q];
+        if (cell?.stoneMesh) {
+          // Pulse the stone bigger briefly
+          (cell.stoneMesh as any)._winPulse = 1.0;
+          this.onPlaySound?.('click');
+        }
+        this.winRevealIdx++;
+        if (this.winRevealIdx >= this.winPathCells.length) {
+          this.winRevealing = false;
+        }
+      }
+    }
+
+    // Win pulse animation on stones
+    for (const pc of this.winPathCells) {
+      const cell = this.cells[pc.r]?.[pc.q];
+      if (cell?.stoneMesh && (cell.stoneMesh as any)._winPulse !== undefined) {
+        const wp = (cell.stoneMesh as any)._winPulse as number;
+        if (wp > 0) {
+          (cell.stoneMesh as any)._winPulse = Math.max(0, wp - delta * 2);
+          const s = 1.0 + wp * 0.3;
+          cell.stoneMesh.scale.set(s, s, s);
+          (cell.stoneMesh.material as MeshStandardMaterial).emissiveIntensity = 0.5 + wp * 0.8;
+        }
+      }
+    }
+
+    // Subtle board floating animation
+    if (this.boardGroup) {
+      const t = Date.now() * 0.001;
+      this.boardGroup.position.y = 0.85 + Math.sin(t * 0.5) * 0.015;
+    }
+
     // AI timer
     if (this.isAIThinking) {
       this.aiThinkTimer -= delta;
@@ -744,6 +904,10 @@ export class GameSystem extends createSystem({
           if (winPath) {
             this.isGameOver = true; this.winner = 2;
             this.gameElapsed = (Date.now() - this.gameStartTime) / 1000;
+            this.winPathCells = winPath;
+            this.winRevealIdx = 0;
+            this.winRevealTimer = 0;
+            this.winRevealing = true;
             this.onWinPath?.(winPath); this.onPlaySound?.('lose'); this.updateStatsOnLoss();
           } else { this.currentPlayer = 1; this.updateCursorPosition(); }
           this.onStateChange?.();

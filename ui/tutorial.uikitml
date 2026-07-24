@@ -11,6 +11,8 @@
   <text class="text">Connect your two edges with an unbroken chain of stones. You play cyan (left to right), AI plays magenta (top to bottom).</text>
   <text class="section">Rules</text>
   <text class="text">Take turns placing one stone on any empty hex. First to connect their sides wins. No draws are possible in Hex!</text>
+  <text class="section">Swap Rule</text>
+  <text class="text">In Classic and Speed modes, after your first move, the AI may choose to swap — taking your stone as its own. This balances first-move advantage.</text>
   <text class="section">Controls</text>
   <text class="text">Keyboard: Arrow keys to move cursor, Space/Enter to place, Z to undo (Zen mode), Esc to pause.</text>
   <text class="text">VR: Thumbstick to navigate, Trigger/A to place, B to pause, Y to undo.</text>

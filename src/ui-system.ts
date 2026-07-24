@@ -54,6 +54,7 @@ export class UISystem extends createSystem({
     panels: Record<string, Entity>;
     positions: Record<string, [number, number, number]>;
     onThemeChange?: (colorIdx: number) => void;
+    onCameraAdjust?: (size: number) => void;
   }) {
     this.game = r.game;
     this.audio = r.audio;
@@ -72,6 +73,7 @@ export class UISystem extends createSystem({
     };
     this.game.onAchievement = (id) => this.showAchNotification(id);
     this.game.onPlaceEffect = (x, y, z, color) => this.effects.spawnBurst(x, y, z, color);
+    this.game.onCameraAdjust = r.onCameraAdjust ?? null;
   }
 
   init() {
@@ -103,7 +105,7 @@ export class UISystem extends createSystem({
 
     wirePanel('resultsP', 'results', (doc) => {
       this.btn(doc, 'btn-replay', () => this.startGame());
-      this.btn(doc, 'btn-menu', () => { this.effects.clearWinGlow(); this.showPanel('menu'); });
+      this.btn(doc, 'btn-menu', () => { this.effects.clearWinGlow(); this.audio.stopAmbient(); this.showPanel('menu'); });
     });
 
     wirePanel('settingsP', 'settings', (doc) => {
@@ -117,7 +119,7 @@ export class UISystem extends createSystem({
     wirePanel('pauseP', 'pause', (doc) => {
       this.btn(doc, 'btn-resume', () => this.showPanel('hud'));
       this.btn(doc, 'btn-restart', () => this.startGame());
-      this.btn(doc, 'btn-quit', () => { this.effects.clearWinGlow(); this.showPanel('menu'); });
+      this.btn(doc, 'btn-quit', () => { this.effects.clearWinGlow(); this.audio.stopAmbient(); this.showPanel('menu'); });
     });
 
     wirePanel('achP', 'achpanel', (doc) => {
@@ -187,6 +189,7 @@ export class UISystem extends createSystem({
   private startGame() {
     this.effects.clearWinGlow();
     this.game.startGame(this.modeKeys[this.modeIdx], this.sizes[this.sizeIdx], this.diffs[this.diffIdx]);
+    this.audio.startAmbient();
     this.showPanel('hud');
     this.updHud();
   }
@@ -200,8 +203,15 @@ export class UISystem extends createSystem({
 
   private updHud() {
     const g = this.game;
-    const turn = g.currentPlayer === 1 ? 'Your Turn' : (g.isAIThinking ? 'AI Thinking...' : 'P2 Turn');
-    this.txt('hud', 'txt-turn', g.isGameOver ? 'Game Over' : turn);
+    let turn: string;
+    if (g.isGameOver) {
+      turn = 'Game Over';
+    } else if (g.swapUsed && g.moveHistory.length <= 2) {
+      turn = 'AI Swapped! Your Turn';
+    } else {
+      turn = g.currentPlayer === 1 ? 'Your Turn' : (g.isAIThinking ? 'AI Thinking...' : 'P2 Turn');
+    }
+    this.txt('hud', 'txt-turn', turn);
     this.txt('hud', 'txt-mode', `${this.modeNames[this.modeIdx]} ${g.boardSize}x${g.boardSize}`);
     this.txt('hud', 'txt-moves', `Moves: ${g.moveCount}`);
     if (g.gameMode === 'speed') {

@@ -40,6 +40,8 @@ function mixSamples(...arrays: Float32Array[]): Float32Array {
 export class AudioSystem extends createSystem({}) {
   private ctx: AudioContext | null = null;
   private buffers: Map<string, AudioBuffer> = new Map();
+  private bgGain: GainNode | null = null;
+  private bgPlaying = false;
   muted = false;
 
   init() {
@@ -120,6 +122,42 @@ export class AudioSystem extends createSystem({}) {
     gain.gain.value = 0.5;
     src.connect(gain).connect(this.ctx.destination);
     src.start();
+  }
+
+  startAmbient() {
+    if (!this.ctx || this.bgPlaying || this.muted) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    this.bgPlaying = true;
+
+    // Create a gentle ambient pad using oscillators
+    this.bgGain = this.ctx.createGain();
+    this.bgGain.gain.value = 0.04;
+    this.bgGain.connect(this.ctx.destination);
+
+    const freqs = [110, 164.81, 220, 329.63]; // A2, E3, A3, E4
+    for (const f of freqs) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.25;
+      osc.connect(g).connect(this.bgGain);
+      osc.start();
+      // Slow frequency wobble for organic feel
+      osc.frequency.setValueAtTime(f, this.ctx.currentTime);
+      const wobbleTime = 8 + Math.random() * 4;
+      for (let t = 0; t < 600; t += wobbleTime) {
+        osc.frequency.linearRampToValueAtTime(f + (Math.random() - 0.5) * 2, this.ctx.currentTime + t + wobbleTime * 0.5);
+        osc.frequency.linearRampToValueAtTime(f, this.ctx.currentTime + t + wobbleTime);
+      }
+    }
+  }
+
+  stopAmbient() {
+    if (this.bgGain) {
+      this.bgGain.gain.linearRampToValueAtTime(0, (this.ctx?.currentTime ?? 0) + 0.5);
+      this.bgPlaying = false;
+    }
   }
 
   update() {}
