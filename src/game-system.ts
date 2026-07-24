@@ -152,8 +152,18 @@ export class GameSystem extends createSystem({
   onWinPath: ((path: { q: number; r: number }[]) => void) | null = null;
   onPlaceEffect: ((x: number, y: number, z: number, color: string) => void) | null = null;
   onCameraAdjust: ((size: number) => void) | null = null;
+  onConnectionsChanged: (() => void) | null = null;
   // Screen state (set by UI system)
   screenState: string = 'menu';
+
+  // Ghost stone preview
+  private ghostMesh: Mesh | null = null;
+  private ghostQ = -1;
+  private ghostR = -1;
+
+  // Speed timer warning
+  private timerWarningPlayed = false;
+  private timerCriticalPlayed = false;
 
   init() {
     this.boardGroup = new Group();
@@ -286,6 +296,26 @@ export class GameSystem extends createSystem({
     this.cursorQ = Math.floor(N / 2);
     this.cursorR = Math.floor(N / 2);
     this.updateCursorPosition();
+
+    // Ghost stone (semi-transparent preview)
+    if (this.ghostMesh) {
+      this.boardGroup.remove(this.ghostMesh);
+    }
+    const ghostGeo = new CylinderGeometry(this.hexSize * 0.65, this.hexSize * 0.65, 0.12, 16);
+    const ghostMat = new MeshStandardMaterial({
+      color: new Color(colors.p1),
+      emissive: new Color(colors.p1),
+      emissiveIntensity: 0.3,
+      transparent: true,
+      opacity: 0.0,
+      metalness: 0.6,
+      roughness: 0.3,
+    });
+    this.ghostMesh = new Mesh(ghostGeo, ghostMat);
+    this.ghostMesh.position.y = -50;
+    this.boardGroup.add(this.ghostMesh);
+    this.ghostQ = -1;
+    this.ghostR = -1;
   }
 
   createEdgeIndicators(colors: { p1: string; p2: string }) {
@@ -405,6 +435,8 @@ export class GameSystem extends createSystem({
     this.winRevealIdx = 0;
     this.targetRotY = 0;
     this.boardRotY = 0;
+    this.timerWarningPlayed = false;
+    this.timerCriticalPlayed = false;
     this.createBoard();
     if (mode === 'challenge') this.placeChallengeStonesForAI();
     this.onStateChange?.();
@@ -486,6 +518,9 @@ export class GameSystem extends createSystem({
     (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.12;
     (cell.edges.material as LineBasicMaterial).color.set(c);
     (cell.edges.material as LineBasicMaterial).opacity = 0.7;
+
+    // Show ghost stone preview
+    this.showGhost(q, r);
   }
 
   private clearHover() {
@@ -499,6 +534,29 @@ export class GameSystem extends createSystem({
     }
     cell.hovered = false;
     this.hoveredCell = null;
+    this.hideGhost();
+  }
+
+  private showGhost(q: number, r: number) {
+    if (!this.ghostMesh) return;
+    if (this.ghostQ === q && this.ghostR === r) return;
+    this.ghostQ = q;
+    this.ghostR = r;
+    const [x, y, z] = this.hexToWorld(q, r);
+    this.ghostMesh.position.set(x, y + 0.06, z);
+    const colors = COLOR_SCHEMES[this.colorScheme];
+    const c = this.currentPlayer === 1 ? colors.p1 : colors.p2;
+    (this.ghostMesh.material as MeshStandardMaterial).color.set(c);
+    (this.ghostMesh.material as MeshStandardMaterial).emissive.set(c);
+    (this.ghostMesh.material as MeshStandardMaterial).opacity = 0.25;
+  }
+
+  private hideGhost() {
+    if (!this.ghostMesh) return;
+    this.ghostQ = -1;
+    this.ghostR = -1;
+    (this.ghostMesh.material as MeshStandardMaterial).opacity = 0.0;
+    this.ghostMesh.position.y = -50;
   }
 
   makeMove(q: number, r: number): boolean {
@@ -518,6 +576,8 @@ export class GameSystem extends createSystem({
     this.moveCount++;
     this.placeStoneVisual(q, r, player);
     this.onPlaySound?.('place');
+    this.hideGhost();
+    this.onConnectionsChanged?.();
 
     if (this.moveHistory.length === 1) {
       const center = Math.floor(this.boardSize / 2);
@@ -1027,6 +1087,7 @@ export class GameSystem extends createSystem({
           this.moveHistory.push({ q, r, player: 2 }); this.moveCount++;
           this.placeStoneVisual(q, r, 2);
           this.onPlaySound?.('place');
+          this.onConnectionsChanged?.();
           const winPath = this.checkWin(2);
           if (winPath) {
             this.isGameOver = true; this.winner = 2;
@@ -1044,7 +1105,19 @@ export class GameSystem extends createSystem({
 
     // Speed mode timer
     if (this.gameMode === 'speed' && !this.isGameOver && this.moveHistory.length > 0) {
-      if (this.currentPlayer === 1) { this.p1Time -= delta; if (this.p1Time <= 0) { this.p1Time = 0; this.isGameOver = true; this.winner = 2; this.onPlaySound?.('lose'); this.updateStatsOnLoss(); this.onStateChange?.(); } }
+      if (this.currentPlayer === 1) {
+        this.p1Time -= delta;
+        // Timer warnings for player
+        if (this.p1Time <= 15 && this.p1Time > 5 && !this.timerWarningPlayed) {
+          this.timerWarningPlayed = true;
+          this.onPlaySound?.('warning');
+        }
+        if (this.p1Time <= 5 && !this.timerCriticalPlayed) {
+          this.timerCriticalPlayed = true;
+          this.onPlaySound?.('warning');
+        }
+        if (this.p1Time <= 0) { this.p1Time = 0; this.isGameOver = true; this.winner = 2; this.onPlaySound?.('lose'); this.updateStatsOnLoss(); this.onStateChange?.(); }
+      }
       else if (!this.isAIThinking) { this.p2Time -= delta; if (this.p2Time <= 0) { this.p2Time = 0; this.isGameOver = true; this.winner = 1; this.onPlaySound?.('win'); this.updateStatsOnWin(); this.onStateChange?.(); } }
     }
 
@@ -1053,6 +1126,11 @@ export class GameSystem extends createSystem({
     // Cursor pulse
     if (this.cursorMesh && !this.isGameOver) {
       (this.cursorMesh.material as MeshStandardMaterial).opacity = 0.3 + Math.sin(Date.now() * 0.004) * 0.15;
+    }
+
+    // Ghost stone pulse
+    if (this.ghostMesh && this.ghostQ >= 0) {
+      (this.ghostMesh.material as MeshStandardMaterial).opacity = 0.18 + Math.sin(Date.now() * 0.003) * 0.07;
     }
 
     // Ray-click interaction: process interactable entities

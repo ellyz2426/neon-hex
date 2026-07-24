@@ -74,6 +74,30 @@ export class UISystem extends createSystem({
     this.game.onAchievement = (id) => this.showAchNotification(id);
     this.game.onPlaceEffect = (x, y, z, color) => this.effects.spawnBurst(x, y, z, color);
     this.game.onCameraAdjust = r.onCameraAdjust ?? null;
+    this.game.onConnectionsChanged = () => this.updateConnections();
+  }
+
+  private updateConnections() {
+    const g = this.game;
+    const colors = COLOR_SCHEMES[g.colorScheme];
+    this.effects.updateConnections(
+      g.board,
+      g.boardSize,
+      (q, r) => g.hexToWorld(q, r),
+      g.getBoardGroup(),
+      colors
+    );
+  }
+
+  private resignGame() {
+    const g = this.game;
+    if (g.isGameOver) return;
+    g.isGameOver = true;
+    g.winner = 2;
+    g.gameElapsed = (Date.now() - g.gameStartTime) / 1000;
+    g.updateStatsOnLoss();
+    this.audio.sfx('lose');
+    this.showResults();
   }
 
   init() {
@@ -119,6 +143,7 @@ export class UISystem extends createSystem({
     wirePanel('pauseP', 'pause', (doc) => {
       this.btn(doc, 'btn-resume', () => this.showPanel('hud'));
       this.btn(doc, 'btn-restart', () => this.startGame());
+      this.btn(doc, 'btn-resign', () => this.resignGame());
       this.btn(doc, 'btn-quit', () => { this.effects.clearWinGlow(); this.audio.stopAmbient(); this.showPanel('menu'); });
     });
 
@@ -215,7 +240,12 @@ export class UISystem extends createSystem({
     this.txt('hud', 'txt-mode', `${this.modeNames[this.modeIdx]} ${g.boardSize}x${g.boardSize}`);
     this.txt('hud', 'txt-moves', `Moves: ${g.moveCount}`);
     if (g.gameMode === 'speed') {
-      this.txt('hud', 'txt-timer', `P1: ${g.getFormattedTime(g.p1Time)}  P2: ${g.getFormattedTime(g.p2Time)}`);
+      const p1Str = g.getFormattedTime(g.p1Time);
+      const p2Str = g.getFormattedTime(g.p2Time);
+      // Show warning indicator when time is low
+      const warn = g.currentPlayer === 1 && g.p1Time <= 15;
+      const timerText = warn ? `⚠ P1: ${p1Str}  P2: ${p2Str}` : `P1: ${p1Str}  P2: ${p2Str}`;
+      this.txt('hud', 'txt-timer', timerText);
     } else {
       this.txt('hud', 'txt-timer', g.getFormattedTime(g.gameElapsed));
     }

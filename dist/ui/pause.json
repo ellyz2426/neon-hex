@@ -42,13 +42,25 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
+          "Resign"
+        ],
+        "properties": {
+          "name": "btn-resign",
+          "class": "btn-resign"
+        },
+        "dataUid": "uid-5"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
           "Main Menu"
         ],
         "properties": {
           "name": "btn-quit",
           "class": "btn"
         },
-        "dataUid": "uid-5"
+        "dataUid": "uid-6"
       }
     ],
     "properties": {},
@@ -84,6 +96,18 @@
         "width": "180",
         "textAlign": "center"
       }
+    },
+    "btn-resign": {
+      "content": {
+        "fontSize": "14",
+        "color": "#ff4444",
+        "backgroundColor": "#1a0808",
+        "padding": "10",
+        "borderRadius": 8,
+        "cursor": "pointer",
+        "width": "180",
+        "textAlign": "center"
+      }
     }
   },
   "ranges": {
@@ -93,7 +117,7 @@
         "column": 0
       },
       "end": {
-        "line": 10,
+        "line": 12,
         "column": 8
       }
     },
@@ -127,43 +151,63 @@
         "column": 8
       }
     },
+    "btn-resign": {
+      "start": {
+        "line": 5,
+        "column": 4
+      },
+      "end": {
+        "line": 5,
+        "column": 15
+      }
+    },
     "uid-2": {
       "start": {
-        "line": 6,
+        "line": 7,
         "column": 2
       },
       "end": {
-        "line": 6,
+        "line": 7,
         "column": 35
       }
     },
     "uid-3": {
       "start": {
-        "line": 7,
+        "line": 8,
         "column": 2
       },
       "end": {
-        "line": 7,
+        "line": 8,
         "column": 51
       }
     },
     "uid-4": {
       "start": {
-        "line": 8,
+        "line": 9,
         "column": 2
       },
       "end": {
-        "line": 8,
+        "line": 9,
         "column": 53
       }
     },
     "uid-5": {
       "start": {
-        "line": 9,
+        "line": 10,
         "column": 2
       },
       "end": {
-        "line": 9,
+        "line": 10,
+        "column": 58
+      }
+    },
+    "uid-6": {
+      "start": {
+        "line": 11,
+        "column": 2
+      },
+      "end": {
+        "line": 11,
         "column": 52
       }
     }

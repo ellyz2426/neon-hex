@@ -102,6 +102,14 @@ export class AudioSystem extends createSystem({}) {
 
     const sel = genTone(880, 0.08, 0.2, sr);
     await this.reg('select', sel, sr);
+
+    // Warning sound for speed mode timer
+    const warn1 = genTone(1000, 0.08, 0.25, sr);
+    const warn2 = genTone(800, 0.08, 0.2, sr);
+    const warning = new Float32Array(sr * 0.25);
+    for (let i = 0; i < warn1.length; i++) warning[i] += warn1[i];
+    for (let i = 0; i < warn2.length; i++) warning[Math.floor(sr * 0.1) + i] += warn2[i];
+    await this.reg('warning', warning, sr);
   }
 
   private async reg(name: string, samples: Float32Array, sr: number) {

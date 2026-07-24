@@ -5,6 +5,13 @@ import {
   MeshStandardMaterial,
   Color,
   Group,
+  BufferGeometry,
+  Float32BufferAttribute,
+  PointsMaterial,
+  Points,
+  LineBasicMaterial,
+  Line,
+  BoxGeometry,
 } from '@iwsdk/core';
 
 export class EffectsSystem extends createSystem({}) {
@@ -13,11 +20,119 @@ export class EffectsSystem extends createSystem({}) {
   private particles: { mesh: Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
   private winGlowMeshes: Mesh[] = [];
   private accentColor = '#00ffff';
+  // Starfield
+  private stars: Points | null = null;
+  private starSpeeds: Float32Array | null = null;
+  // Connection lines
+  private connectionLines: Line[] = [];
+  private connectionGroup!: Group;
 
   init() {
     this.orbGroup = new Group();
     this.world.scene.add(this.orbGroup);
     this.createAmbientOrbs();
+    this.createStarfield();
+    this.connectionGroup = new Group();
+    this.world.scene.add(this.connectionGroup);
+  }
+
+  // === Starfield background ===
+  private createStarfield() {
+    const count = 400;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    this.starSpeeds = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3;
+      positions[i3] = (Math.random() - 0.5) * 40;
+      positions[i3 + 1] = Math.random() * 15 + 1;
+      positions[i3 + 2] = (Math.random() - 0.5) * 40 - 5;
+      // Vary star colors between white, cyan, and pale blue
+      const r = 0.6 + Math.random() * 0.4;
+      const g = 0.7 + Math.random() * 0.3;
+      const b = 0.9 + Math.random() * 0.1;
+      colors[i3] = r;
+      colors[i3 + 1] = g;
+      colors[i3 + 2] = b;
+      this.starSpeeds[i] = 0.2 + Math.random() * 0.8;
+    }
+
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new Float32BufferAttribute(colors, 3));
+
+    const mat = new PointsMaterial({
+      size: 0.06,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.8,
+    });
+
+    this.stars = new Points(geo, mat);
+    this.world.scene.add(this.stars);
+  }
+
+  private animateStarfield(time: number) {
+    if (!this.stars || !this.starSpeeds) return;
+    const positions = this.stars.geometry.attributes.position;
+    const arr = positions.array as Float32Array;
+    const count = arr.length / 3;
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3;
+      // Slow twinkle by modulating y slightly
+      arr[i3 + 1] += Math.sin(time * this.starSpeeds[i] + i) * 0.0003;
+    }
+    positions.needsUpdate = true;
+  }
+
+  // === Connection lines between adjacent same-color stones ===
+  updateConnections(
+    board: number[][],
+    boardSize: number,
+    hexToWorld: (q: number, r: number) => [number, number, number],
+    boardGroup: Group,
+    colorScheme: { p1: string; p2: string }
+  ) {
+    // Clear old lines
+    while (this.connectionGroup.children.length > 0) {
+      this.connectionGroup.remove(this.connectionGroup.children[0]);
+    }
+    this.connectionLines = [];
+
+    // Match board group transform
+    this.connectionGroup.position.copy(boardGroup.position);
+    this.connectionGroup.rotation.copy(boardGroup.rotation);
+    this.connectionGroup.scale.copy(boardGroup.scale);
+
+    const dirs: [number, number][] = [[1, 0], [0, 1], [1, -1]]; // Only 3 dirs to avoid duplicates
+
+    for (let r = 0; r < boardSize; r++) {
+      for (let q = 0; q < boardSize; q++) {
+        const owner = board[r][q];
+        if (owner === 0) continue;
+        const color = owner === 1 ? colorScheme.p1 : colorScheme.p2;
+        const [x1, y1, z1] = hexToWorld(q, r);
+
+        for (const [dq, dr] of dirs) {
+          const nq = q + dq, nr = r + dr;
+          if (nq >= 0 && nq < boardSize && nr >= 0 && nr < boardSize && board[nr][nq] === owner) {
+            const [x2, y2, z2] = hexToWorld(nq, nr);
+            const geo = new BufferGeometry();
+            const pts = new Float32Array([x1, y1 + 0.08, z1, x2, y2 + 0.08, z2]);
+            geo.setAttribute('position', new Float32BufferAttribute(pts, 3));
+            const mat = new LineBasicMaterial({
+              color: new Color(color),
+              transparent: true,
+              opacity: 0.35,
+            });
+            const line = new Line(geo, mat);
+            this.connectionGroup.add(line);
+            this.connectionLines.push(line);
+          }
+        }
+      }
+    }
   }
 
   setAccentColor(c: string) { this.accentColor = c; this.updateOrbColors(); }
@@ -147,6 +262,9 @@ export class EffectsSystem extends createSystem({}) {
       (orb.material as MeshStandardMaterial).opacity = 0.2 + Math.sin(t * speed * 1.5 + phase) * 0.15;
     }
 
+    // Animate starfield
+    this.animateStarfield(t);
+
     // Animate particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -168,6 +286,12 @@ export class EffectsSystem extends createSystem({}) {
       const m = this.winGlowMeshes[i];
       (m.material as MeshStandardMaterial).opacity = 0.4 + Math.sin(t * 3 + i * 0.5) * 0.25;
       m.scale.setScalar(1.0 + Math.sin(t * 2 + i * 0.3) * 0.1);
+    }
+
+    // Animate connection line opacity pulse
+    for (let i = 0; i < this.connectionLines.length; i++) {
+      const line = this.connectionLines[i];
+      (line.material as LineBasicMaterial).opacity = 0.25 + Math.sin(t * 1.5 + i * 0.7) * 0.1;
     }
   }
 }
