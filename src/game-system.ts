@@ -15,6 +15,7 @@ import {
   InputComponent,
   SphereGeometry,
   TorusGeometry,
+  BoxGeometry,
 } from '@iwsdk/core';
 
 // === Types ===
@@ -259,20 +260,20 @@ export class GameSystem extends createSystem({
     // Notify camera adjustment based on board size
     this.onCameraAdjust?.(N);
 
-    // Cursor
+    // Cursor — glowing torus ring
     if (this.cursorMesh) {
       this.boardGroup.remove(this.cursorMesh);
     }
-    const cursorGeo = new CylinderGeometry(this.hexSize * 0.95, this.hexSize * 0.95, 0.02, 6);
+    const cursorGeo = new TorusGeometry(this.hexSize * 0.78, 0.018, 8, 24);
     const cursorMat = new MeshStandardMaterial({
       color: new Color(colors.p1),
       emissive: new Color(colors.p1),
-      emissiveIntensity: 0.6,
+      emissiveIntensity: 0.8,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.5,
     });
     this.cursorMesh = new Mesh(cursorGeo, cursorMat);
-    this.cursorMesh.rotation.y = Math.PI / 6;
+    this.cursorMesh.rotation.x = -Math.PI / 2;
     this.boardGroup.add(this.cursorMesh);
 
     // Last move indicator ring
@@ -318,32 +319,49 @@ export class GameSystem extends createSystem({
     this.ghostR = -1;
   }
 
+  // Edge border meshes for proximity glow
+  private edgeBarsP1: Mesh[] = [];
+  private edgeBarsP2: Mesh[] = [];
+
   createEdgeIndicators(colors: { p1: string; p2: string }) {
     const N = this.boardSize;
-    const indicatorSize = this.hexSize * 0.15;
+    this.edgeBarsP1 = [];
+    this.edgeBarsP2 = [];
 
-    // P1 left/right edges
+    // P1 left/right edges — elongated bars along the left and right columns
     for (let r = 0; r < N; r++) {
-      for (const qOff of [-0.6, N - 0.4]) {
+      for (const qOff of [-0.75, N - 0.25]) {
         const [lx, ly, lz] = this.hexToWorld(qOff, r);
-        const lm = new Mesh(
-          new CylinderGeometry(indicatorSize, indicatorSize, 0.04, 6),
-          new MeshStandardMaterial({ color: new Color(colors.p1), emissive: new Color(colors.p1), emissiveIntensity: 0.8 })
-        );
-        lm.position.set(lx, ly, lz);
-        this.boardGroup.add(lm);
+        const barGeo = new BoxGeometry(0.04, 0.03, this.hexSize * 1.3, 1, 1, 1);
+        const barMat = new MeshStandardMaterial({
+          color: new Color(colors.p1),
+          emissive: new Color(colors.p1),
+          emissiveIntensity: 0.6,
+          transparent: true,
+          opacity: 0.7,
+        });
+        const bar = new Mesh(barGeo, barMat);
+        bar.position.set(lx, ly, lz);
+        this.boardGroup.add(bar);
+        this.edgeBarsP1.push(bar);
       }
     }
-    // P2 top/bottom edges
+    // P2 top/bottom edges — elongated bars along the top and bottom rows
     for (let q = 0; q < N; q++) {
-      for (const rOff of [-0.6, N - 0.4]) {
+      for (const rOff of [-0.75, N - 0.25]) {
         const [tx, ty, tz] = this.hexToWorld(q, rOff);
-        const tm = new Mesh(
-          new CylinderGeometry(indicatorSize, indicatorSize, 0.04, 6),
-          new MeshStandardMaterial({ color: new Color(colors.p2), emissive: new Color(colors.p2), emissiveIntensity: 0.8 })
-        );
-        tm.position.set(tx, ty, tz);
-        this.boardGroup.add(tm);
+        const barGeo = new BoxGeometry(this.hexSize * 1.3, 0.03, 0.04, 1, 1, 1);
+        const barMat = new MeshStandardMaterial({
+          color: new Color(colors.p2),
+          emissive: new Color(colors.p2),
+          emissiveIntensity: 0.6,
+          transparent: true,
+          opacity: 0.7,
+        });
+        const bar = new Mesh(barGeo, barMat);
+        bar.position.set(tx, ty, tz);
+        this.boardGroup.add(bar);
+        this.edgeBarsP2.push(bar);
       }
     }
   }
@@ -734,6 +752,15 @@ export class GameSystem extends createSystem({
         const oppAfter = this.shortestPathCost(1);
         this.board[r][q] = 0;
         score += (oppAfter - oppBefore) * 10;
+      } else if (this.difficulty === 'medium') {
+        // Medium AI gets Dijkstra at reduced weight + basic bridge eval
+        score += this.evaluateBridges(q, r, 2) * 6;
+        score += this.evalGroupConnection(q, r, 2) * 5;
+        const pathBefore = this.shortestPathCost(2);
+        this.board[r][q] = 2;
+        const pathAfter = this.shortestPathCost(2);
+        this.board[r][q] = 0;
+        score += (pathBefore - pathAfter) * 8;
       }
       score += Math.random() * 2;
       return { q, r, score };
@@ -807,13 +834,11 @@ export class GameSystem extends createSystem({
       if (this.checkWin(2)) { this.board[r][q] = 0; return [q, r]; }
       this.board[r][q] = 0;
     }
-    // Check if player can win in one move (block it)
-    if (this.difficulty === 'hard') {
-      for (const [q, r] of empties) {
-        this.board[r][q] = 1;
-        if (this.checkWin(1)) { this.board[r][q] = 0; return [q, r]; }
-        this.board[r][q] = 0;
-      }
+    // Check if player can win in one move (block it) - medium and hard
+    for (const [q, r] of empties) {
+      this.board[r][q] = 1;
+      if (this.checkWin(1)) { this.board[r][q] = 0; return [q, r]; }
+      this.board[r][q] = 0;
     }
     return null;
   }
@@ -849,6 +874,59 @@ export class GameSystem extends createSystem({
       for (const [dq, dr] of HEX_DIRS) stack.push([cq + dq, cr + dr]);
     }
     return visited;
+  }
+
+  // Edge proximity glow: how close each player's connected group is to each edge
+  getEdgeProximity(): { p1Left: number; p1Right: number; p2Top: number; p2Bottom: number } {
+    const N = this.boardSize;
+    // P1 connects left (q=0) to right (q=N-1)
+    let p1Left = 0, p1Right = 0;
+    // P2 connects top (r=0) to bottom (r=N-1)
+    let p2Top = 0, p2Bottom = 0;
+
+    // For each edge cell that has a stone, check how deep the connected group extends
+    // P1 left edge: find longest chain from q=0
+    for (let r = 0; r < N; r++) {
+      if (this.board[r][0] === 1) {
+        const group = this.floodGroup(0, r, 1);
+        for (const key of group) {
+          const q = parseInt(key.split(',')[0]);
+          p1Left = Math.max(p1Left, (q + 1) / N);
+        }
+      }
+    }
+    // P1 right edge: find longest chain from q=N-1
+    for (let r = 0; r < N; r++) {
+      if (this.board[r][N - 1] === 1) {
+        const group = this.floodGroup(N - 1, r, 1);
+        for (const key of group) {
+          const q = parseInt(key.split(',')[0]);
+          p1Right = Math.max(p1Right, (N - q) / N);
+        }
+      }
+    }
+    // P2 top edge: find longest chain from r=0
+    for (let q = 0; q < N; q++) {
+      if (this.board[0][q] === 2) {
+        const group = this.floodGroup(q, 0, 2);
+        for (const key of group) {
+          const r = parseInt(key.split(',')[1]);
+          p2Top = Math.max(p2Top, (r + 1) / N);
+        }
+      }
+    }
+    // P2 bottom edge: find longest chain from r=N-1
+    for (let q = 0; q < N; q++) {
+      if (this.board[N - 1][q] === 2) {
+        const group = this.floodGroup(q, N - 1, 2);
+        for (const key of group) {
+          const r = parseInt(key.split(',')[1]);
+          p2Bottom = Math.max(p2Bottom, (N - r) / N);
+        }
+      }
+    }
+
+    return { p1Left, p1Right, p2Top, p2Bottom };
   }
 
   evaluateBridges(q: number, r: number, player: Player): number {
@@ -1073,6 +1151,33 @@ export class GameSystem extends createSystem({
     if (this.lastMoveMesh && this.lastMoveQ >= 0) {
       const t = Date.now() * 0.001;
       (this.lastMoveMesh.material as MeshStandardMaterial).opacity = 0.5 + Math.sin(t * 3) * 0.3;
+    }
+
+    // Edge bar proximity glow
+    if (!this.isGameOver && this.moveHistory.length > 0 && this.edgeBarsP1.length > 0) {
+      const t = Date.now() * 0.001;
+      const prox = this.getEdgeProximity();
+      const N = this.boardSize;
+      // P1 bars: left side is first N entries, right side is next N entries
+      for (let i = 0; i < this.edgeBarsP1.length; i++) {
+        const bar = this.edgeBarsP1[i];
+        const isLeft = i < N;
+        const intensity = isLeft ? prox.p1Left : prox.p1Right;
+        const baseOpacity = 0.4 + intensity * 0.5;
+        const pulse = Math.sin(t * 2 + i * 0.3) * 0.1 * intensity;
+        (bar.material as MeshStandardMaterial).opacity = baseOpacity + pulse;
+        (bar.material as MeshStandardMaterial).emissiveIntensity = 0.4 + intensity * 1.2;
+      }
+      // P2 bars: top side is first N entries, bottom side is next N entries
+      for (let i = 0; i < this.edgeBarsP2.length; i++) {
+        const bar = this.edgeBarsP2[i];
+        const isTop = i < N;
+        const intensity = isTop ? prox.p2Top : prox.p2Bottom;
+        const baseOpacity = 0.4 + intensity * 0.5;
+        const pulse = Math.sin(t * 2 + i * 0.3) * 0.1 * intensity;
+        (bar.material as MeshStandardMaterial).opacity = baseOpacity + pulse;
+        (bar.material as MeshStandardMaterial).emissiveIntensity = 0.4 + intensity * 1.2;
+      }
     }
 
     // AI timer

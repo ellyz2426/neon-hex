@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "02d466b7-492d-44aa-9723-b025d89f1c50",
+  "workspaceRoot": "/home/hatch/workspace/neon-hex",
+  "pid": 649,
+  "port": 5173,
+  "localUrl": "http://localhost:5173/",
+  "networkUrls": [
+    "http://198.19.0.2:5173/"
+  ],
+  "aiMode": "agent",
+  "browser": {
+    "status": "connected",
+    "connected": true,
+    "commandReady": true,
+    "connectedClientCount": 1,
+    "lastTransitionAt": "2026-07-24T12:03:16.143Z",
+    "lastBridgeConnectedAt": "2026-07-24T12:02:21.906Z",
+    "lastCommandReadyAt": "2026-07-24T12:03:16.143Z"
+  },
+  "registeredAt": "2026-07-24T12:02:18.052Z",
+  "updatedAt": "2026-07-24T12:03:16.153Z"
+}
