@@ -1,0 +1,651 @@
+import {
+  createSystem,
+  Entity,
+  Mesh,
+  CylinderGeometry,
+  MeshStandardMaterial,
+  Color,
+  Group,
+  EdgesGeometry,
+  LineSegments,
+  LineBasicMaterial,
+  RayInteractable,
+  InputComponent,
+} from '@iwsdk/core';
+
+// === Types ===
+export type Player = 0 | 1 | 2;
+export type GameMode = 'classic' | 'speed' | 'zen' | 'challenge' | 'twoplayer';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export type ColorScheme = 'cyan' | 'green' | 'pink' | 'gold';
+
+export interface HexCell {
+  q: number;
+  r: number;
+  owner: Player;
+  mesh: Mesh;
+  edges: LineSegments;
+  entity: Entity;
+  group: Group;
+  stoneMesh: Mesh | null;
+}
+
+export interface GameStats {
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+  winStreak: number;
+  bestStreak: number;
+  totalMoves: number;
+  fastestWin: number;
+  bySize: Record<string, { played: number; won: number }>;
+  byDifficulty: Record<string, { played: number; won: number }>;
+}
+
+export const COLOR_SCHEMES: Record<ColorScheme, { p1: string; p2: string; accent: string; bg: string }> = {
+  cyan: { p1: '#00ffff', p2: '#ff00ff', accent: '#00ffff', bg: '#001122' },
+  green: { p1: '#00ff88', p2: '#ff4444', accent: '#00ff88', bg: '#001108' },
+  pink: { p1: '#ff66cc', p2: '#66ccff', accent: '#ff66cc', bg: '#110022' },
+  gold: { p1: '#ffcc00', p2: '#00ccff', accent: '#ffcc00', bg: '#111100' },
+};
+
+export const ACHIEVEMENTS = [
+  { id: 'first_win', name: 'First Victory', desc: 'Win your first game' },
+  { id: 'win_7x7', name: 'Small Board Master', desc: 'Win on a 7x7 board' },
+  { id: 'win_9x9', name: 'Standard Strategist', desc: 'Win on a 9x9 board' },
+  { id: 'win_11x11', name: 'Grand Master', desc: 'Win on an 11x11 board' },
+  { id: 'win_easy', name: 'Warm Up', desc: 'Win on Easy difficulty' },
+  { id: 'win_medium', name: 'Challenger', desc: 'Win on Medium difficulty' },
+  { id: 'win_hard', name: 'Hex Expert', desc: 'Win on Hard difficulty' },
+  { id: 'win_streak_3', name: 'Hat Trick', desc: 'Win 3 games in a row' },
+  { id: 'win_streak_5', name: 'Unstoppable', desc: 'Win 5 games in a row' },
+  { id: 'win_streak_10', name: 'Legendary', desc: 'Win 10 games in a row' },
+  { id: 'speed_win', name: 'Speed Demon', desc: 'Win a Speed mode game' },
+  { id: 'fast_win', name: 'Lightning Strike', desc: 'Win in under 60 seconds' },
+  { id: 'challenge_win', name: 'Comeback Kid', desc: 'Win a Challenge game' },
+  { id: 'play_10', name: 'Dedicated', desc: 'Play 10 games' },
+  { id: 'play_25', name: 'Veteran', desc: 'Play 25 games' },
+  { id: 'play_50', name: 'Obsessed', desc: 'Play 50 games' },
+  { id: 'center_first', name: 'Center Control', desc: 'Place first move on center' },
+  { id: 'bridge_win', name: 'Bridge Builder', desc: 'Win with a bridge connection' },
+  { id: 'minimal_win', name: 'Efficient Path', desc: 'Win with minimum moves' },
+  { id: 'all_sizes', name: 'Well Rounded', desc: 'Win on all 3 board sizes' },
+];
+
+const HEX_DIRS: [number, number][] = [
+  [1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1],
+];
+
+export class GameSystem extends createSystem({
+  interactables: { required: [RayInteractable] },
+}) {
+  boardSize = 9;
+  board: Player[][] = [];
+  cells: HexCell[][] = [];
+  currentPlayer: Player = 1;
+  gameMode: GameMode = 'classic';
+  difficulty: Difficulty = 'medium';
+  colorScheme: ColorScheme = 'cyan';
+  isGameOver = false;
+  winner: Player = 0;
+  moveHistory: { q: number; r: number; player: Player }[] = [];
+  boardGroup!: Group;
+  cursorQ = 0;
+  cursorR = 0;
+  cursorMesh: Mesh | null = null;
+  isAIThinking = false;
+  aiThinkTimer = 0;
+  aiMoveQ = -1;
+  aiMoveR = -1;
+  p1Time = 90;
+  p2Time = 90;
+  gameStartTime = 0;
+  gameElapsed = 0;
+  moveCount = 0;
+  soundMuted = false;
+  stats: GameStats = this.loadStats();
+  unlockedAchievements: Set<string> = new Set(this.loadAchievements());
+  pendingAchievement = '';
+  hexSize = 0.25;
+
+  // Input debounce
+  private kdb = 0;
+
+  // Callbacks
+  onStateChange: (() => void) | null = null;
+  onAchievement: ((id: string) => void) | null = null;
+  onPlaySound: ((sound: string) => void) | null = null;
+  onWinPath: ((path: { q: number; r: number }[]) => void) | null = null;
+  // Screen state (set by UI system)
+  screenState: string = 'menu';
+
+  init() {
+    this.boardGroup = new Group();
+    this.boardGroup.position.set(0, 0.85, -1.6);
+    this.boardGroup.rotation.x = -Math.PI * 0.35;
+    this.world.scene.add(this.boardGroup);
+  }
+
+  getBoardGroup(): Group { return this.boardGroup; }
+
+  hexToWorld(q: number, r: number): [number, number, number] {
+    const s = this.hexSize;
+    const x = s * (Math.sqrt(3) * q + Math.sqrt(3) / 2 * r);
+    const z = s * (1.5 * r);
+    const cq = (this.boardSize - 1) / 2;
+    const cr = (this.boardSize - 1) / 2;
+    const cx = s * (Math.sqrt(3) * cq + Math.sqrt(3) / 2 * cr);
+    const cz = s * (1.5 * cr);
+    return [x - cx, 0, z - cz];
+  }
+
+  createBoard() {
+    // Clear existing board
+    while (this.boardGroup.children.length > 0) {
+      this.boardGroup.remove(this.boardGroup.children[0]);
+    }
+
+    const N = this.boardSize;
+    this.board = [];
+    this.cells = [];
+    const colors = COLOR_SCHEMES[this.colorScheme];
+
+    for (let r = 0; r < N; r++) {
+      this.board[r] = [];
+      this.cells[r] = [];
+      for (let q = 0; q < N; q++) {
+        this.board[r][q] = 0;
+        const [x, y, z] = this.hexToWorld(q, r);
+
+        // Group for this cell (for RayInteractable)
+        const cellGroup = new Group();
+        cellGroup.position.set(x, y, z);
+        this.boardGroup.add(cellGroup);
+
+        // Hex tile mesh
+        const geo = new CylinderGeometry(this.hexSize * 0.92, this.hexSize * 0.92, 0.06, 6);
+        const mat = new MeshStandardMaterial({
+          color: new Color('#0a0a14'),
+          emissive: new Color('#050510'),
+          emissiveIntensity: 0.3,
+          metalness: 0.3,
+          roughness: 0.7,
+        });
+        const mesh = new Mesh(geo, mat);
+        mesh.rotation.y = Math.PI / 6;
+        cellGroup.add(mesh);
+
+        // Edge outline
+        const edgeGeo = new EdgesGeometry(geo);
+        const edgeMat = new LineBasicMaterial({
+          color: new Color('#224466'),
+          transparent: true,
+          opacity: 0.5,
+        });
+        const edges = new LineSegments(edgeGeo, edgeMat);
+        edges.rotation.y = Math.PI / 6;
+        cellGroup.add(edges);
+
+        // Interaction mesh (slightly larger, invisible)
+        const hitMesh = new Mesh(
+          new CylinderGeometry(this.hexSize * 0.88, this.hexSize * 0.88, 0.1, 6),
+          new MeshStandardMaterial({ visible: false })
+        );
+        hitMesh.rotation.y = Math.PI / 6;
+        hitMesh.position.y = 0.02;
+        cellGroup.add(hitMesh);
+
+        // Create entity for ray interaction
+        const entity = this.world.createTransformEntity(cellGroup);
+        entity.addComponent(RayInteractable);
+
+        // Store cell data on the group
+        (cellGroup as any)._hexQ = q;
+        (cellGroup as any)._hexR = r;
+
+        this.cells[r][q] = { q, r, owner: 0, mesh, edges, entity, group: cellGroup, stoneMesh: null };
+      }
+    }
+
+    this.createEdgeIndicators(colors);
+
+    // Cursor
+    if (this.cursorMesh) {
+      this.boardGroup.remove(this.cursorMesh);
+    }
+    const cursorGeo = new CylinderGeometry(this.hexSize * 0.95, this.hexSize * 0.95, 0.02, 6);
+    const cursorMat = new MeshStandardMaterial({
+      color: new Color(colors.p1),
+      emissive: new Color(colors.p1),
+      emissiveIntensity: 0.6,
+      transparent: true,
+      opacity: 0.4,
+    });
+    this.cursorMesh = new Mesh(cursorGeo, cursorMat);
+    this.cursorMesh.rotation.y = Math.PI / 6;
+    this.boardGroup.add(this.cursorMesh);
+
+    this.cursorQ = Math.floor(N / 2);
+    this.cursorR = Math.floor(N / 2);
+    this.updateCursorPosition();
+  }
+
+  createEdgeIndicators(colors: { p1: string; p2: string }) {
+    const N = this.boardSize;
+    const indicatorSize = this.hexSize * 0.15;
+
+    // P1 left/right edges
+    for (let r = 0; r < N; r++) {
+      for (const qOff of [-0.6, N - 0.4]) {
+        const [lx, ly, lz] = this.hexToWorld(qOff, r);
+        const lm = new Mesh(
+          new CylinderGeometry(indicatorSize, indicatorSize, 0.04, 6),
+          new MeshStandardMaterial({ color: new Color(colors.p1), emissive: new Color(colors.p1), emissiveIntensity: 0.8 })
+        );
+        lm.position.set(lx, ly, lz);
+        this.boardGroup.add(lm);
+      }
+    }
+    // P2 top/bottom edges
+    for (let q = 0; q < N; q++) {
+      for (const rOff of [-0.6, N - 0.4]) {
+        const [tx, ty, tz] = this.hexToWorld(q, rOff);
+        const tm = new Mesh(
+          new CylinderGeometry(indicatorSize, indicatorSize, 0.04, 6),
+          new MeshStandardMaterial({ color: new Color(colors.p2), emissive: new Color(colors.p2), emissiveIntensity: 0.8 })
+        );
+        tm.position.set(tx, ty, tz);
+        this.boardGroup.add(tm);
+      }
+    }
+  }
+
+  updateCursorPosition() {
+    if (!this.cursorMesh) return;
+    const [x, y, z] = this.hexToWorld(this.cursorQ, this.cursorR);
+    this.cursorMesh.position.set(x, y + 0.04, z);
+    const colors = COLOR_SCHEMES[this.colorScheme];
+    const c = this.currentPlayer === 1 ? colors.p1 : colors.p2;
+    (this.cursorMesh.material as MeshStandardMaterial).color.set(c);
+    (this.cursorMesh.material as MeshStandardMaterial).emissive.set(c);
+  }
+
+  startGame(mode: GameMode, size: number, diff: Difficulty) {
+    this.gameMode = mode;
+    this.boardSize = size;
+    this.difficulty = diff;
+    this.currentPlayer = 1;
+    this.isGameOver = false;
+    this.winner = 0;
+    this.moveHistory = [];
+    this.moveCount = 0;
+    this.p1Time = 90;
+    this.p2Time = 90;
+    this.gameStartTime = Date.now();
+    this.gameElapsed = 0;
+    this.isAIThinking = false;
+    this.pendingAchievement = '';
+    this.createBoard();
+    if (mode === 'challenge') this.placeChallengeStonesForAI();
+    this.onStateChange?.();
+  }
+
+  placeChallengeStonesForAI() {
+    const N = this.boardSize;
+    const count = N <= 7 ? 2 : N <= 9 ? 3 : 4;
+    let placed = 0;
+    const center = Math.floor(N / 2);
+    const candidates: [number, number][] = [];
+    for (let r = 0; r < N; r++) {
+      for (let q = 0; q < N; q++) {
+        if (q === center && r === center) continue;
+        if (Math.abs(q - center) + Math.abs(r - center) <= 2) candidates.push([q, r]);
+      }
+    }
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    for (const [q, r] of candidates) {
+      if (placed >= count) break;
+      this.board[r][q] = 2;
+      this.cells[r][q].owner = 2;
+      this.placeStoneVisual(q, r, 2);
+      placed++;
+    }
+  }
+
+  placeStoneVisual(q: number, r: number, player: Player) {
+    const cell = this.cells[r]?.[q];
+    if (!cell) return;
+    const colors = COLOR_SCHEMES[this.colorScheme];
+    const c = player === 1 ? colors.p1 : colors.p2;
+
+    if (cell.stoneMesh) cell.group.remove(cell.stoneMesh);
+
+    const geo = new CylinderGeometry(this.hexSize * 0.65, this.hexSize * 0.65, 0.12, 16);
+    const mat = new MeshStandardMaterial({
+      color: new Color(c), emissive: new Color(c), emissiveIntensity: 0.5,
+      metalness: 0.6, roughness: 0.3,
+    });
+    const stone = new Mesh(geo, mat);
+    stone.position.y = 0.06;
+    cell.group.add(stone);
+    cell.stoneMesh = stone;
+
+    (cell.mesh.material as MeshStandardMaterial).emissive.set(c);
+    (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.15;
+    (cell.edges.material as LineBasicMaterial).color.set(c);
+    (cell.edges.material as LineBasicMaterial).opacity = 0.8;
+  }
+
+  makeMove(q: number, r: number): boolean {
+    if (this.isGameOver || q < 0 || q >= this.boardSize || r < 0 || r >= this.boardSize) return false;
+    if (this.board[r][q] !== 0 || this.isAIThinking) return false;
+
+    const player = this.currentPlayer;
+    this.board[r][q] = player;
+    this.cells[r][q].owner = player;
+    this.moveHistory.push({ q, r, player });
+    this.moveCount++;
+    this.placeStoneVisual(q, r, player);
+    this.onPlaySound?.('place');
+
+    if (this.moveHistory.length === 1) {
+      const center = Math.floor(this.boardSize / 2);
+      if (q === center && r === center) this.checkAchievement('center_first');
+    }
+
+    const winPath = this.checkWin(player);
+    if (winPath) {
+      this.isGameOver = true;
+      this.winner = player;
+      this.gameElapsed = (Date.now() - this.gameStartTime) / 1000;
+      this.onWinPath?.(winPath);
+      if (player === 1) { this.onPlaySound?.('win'); this.updateStatsOnWin(); }
+      else { this.onPlaySound?.('lose'); this.updateStatsOnLoss(); }
+      this.onStateChange?.();
+      return true;
+    }
+
+    this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
+    this.updateCursorPosition();
+    if (this.gameMode !== 'twoplayer' && this.currentPlayer === 2) this.startAIThink();
+    this.onStateChange?.();
+    return true;
+  }
+
+  undoMove(): boolean {
+    if (this.gameMode !== 'zen' || this.moveHistory.length === 0 || this.isAIThinking) return false;
+    const undoCount = this.gameMode === 'zen' && this.moveHistory.length >= 2 ? 2 : 1;
+    for (let i = 0; i < undoCount && this.moveHistory.length > 0; i++) {
+      const move = this.moveHistory.pop()!;
+      this.board[move.r][move.q] = 0;
+      this.cells[move.r][move.q].owner = 0;
+      const cell = this.cells[move.r][move.q];
+      if (cell.stoneMesh) { cell.group.remove(cell.stoneMesh); cell.stoneMesh = null; }
+      (cell.mesh.material as MeshStandardMaterial).emissive.set('#050510');
+      (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.3;
+      (cell.edges.material as LineBasicMaterial).color.set('#224466');
+      (cell.edges.material as LineBasicMaterial).opacity = 0.5;
+    }
+    this.currentPlayer = 1;
+    this.isGameOver = false;
+    this.winner = 0;
+    this.updateCursorPosition();
+    this.onPlaySound?.('undo');
+    this.onStateChange?.();
+    return true;
+  }
+
+  startAIThink() {
+    this.isAIThinking = true;
+    this.aiThinkTimer = this.difficulty === 'easy' ? 0.3 : this.difficulty === 'medium' ? 0.6 : 1.0;
+    const [q, r] = this.computeAIMove();
+    this.aiMoveQ = q;
+    this.aiMoveR = r;
+  }
+
+  computeAIMove(): [number, number] {
+    const N = this.boardSize;
+    const empties: [number, number][] = [];
+    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) if (this.board[r][q] === 0) empties.push([q, r]);
+    if (empties.length === 0) return [0, 0];
+    if (this.difficulty === 'easy') return empties[Math.floor(Math.random() * empties.length)];
+
+    const scores = empties.map(([q, r]) => {
+      let score = 0;
+      const center = (N - 1) / 2;
+      score += (N - Math.abs(q - center) - Math.abs(r - center)) * 2;
+      score += (N - Math.min(r, N - 1 - r)) * 1.5;
+      let adjOwn = 0, adjOpp = 0;
+      for (const [dq, dr] of HEX_DIRS) {
+        const nq = q + dq, nr = r + dr;
+        if (nq >= 0 && nq < N && nr >= 0 && nr < N) {
+          if (this.board[nr][nq] === 2) adjOwn++;
+          if (this.board[nr][nq] === 1) adjOpp++;
+        }
+      }
+      score += adjOwn * 8 + adjOpp * 5;
+      if (this.difficulty === 'hard') {
+        score += this.evaluateBridges(q, r, 2) * 12;
+        score += this.evalPath(q, r, 2) * 6;
+        score += this.evalPath(q, r, 1) * 4;
+      }
+      score += Math.random() * 2;
+      return { q, r, score };
+    });
+    scores.sort((a, b) => b.score - a.score);
+    return [scores[0].q, scores[0].r];
+  }
+
+  evaluateBridges(q: number, r: number, player: Player): number {
+    let bridges = 0;
+    const N = this.boardSize;
+    for (const [dq, dr] of HEX_DIRS) {
+      const nq = q + dq, nr = r + dr;
+      if (nq >= 0 && nq < N && nr >= 0 && nr < N && this.board[nr][nq] === player) {
+        let sharedEmpty = 0;
+        for (const [dq2, dr2] of HEX_DIRS) {
+          const sq = q + dq2, sr = r + dr2;
+          if (sq >= 0 && sq < N && sr >= 0 && sr < N && this.board[sr][sq] === 0) {
+            for (const [dq3, dr3] of HEX_DIRS) { if (nq + dq3 === sq && nr + dr3 === sr) { sharedEmpty++; break; } }
+          }
+        }
+        if (sharedEmpty >= 2) bridges++;
+      }
+    }
+    return bridges;
+  }
+
+  evalPath(q: number, r: number, player: Player): number {
+    const N = this.boardSize;
+    const visited = new Set<string>();
+    let count = 0;
+    const stack: [number, number][] = [[q, r]];
+    while (stack.length > 0) {
+      const [cq, cr] = stack.pop()!;
+      const key = `${cq},${cr}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      if (cq < 0 || cq >= N || cr < 0 || cr >= N) continue;
+      if (this.board[cr][cq] !== player && !(cq === q && cr === r)) continue;
+      count++;
+      for (const [dq, dr] of HEX_DIRS) stack.push([cq + dq, cr + dr]);
+    }
+    return count;
+  }
+
+  checkWin(player: Player): { q: number; r: number }[] | null {
+    const N = this.boardSize;
+    const starts: [number, number][] = [];
+    if (player === 1) { for (let r = 0; r < N; r++) if (this.board[r][0] === player) starts.push([0, r]); }
+    else { for (let q = 0; q < N; q++) if (this.board[0][q] === player) starts.push([q, 0]); }
+
+    for (const [sq, sr] of starts) {
+      const visited = new Map<string, string>();
+      const queue: [number, number][] = [[sq, sr]];
+      visited.set(`${sq},${sr}`, '');
+      while (queue.length > 0) {
+        const [cq, cr] = queue.shift()!;
+        if ((player === 1 && cq === N - 1) || (player === 2 && cr === N - 1)) {
+          const path: { q: number; r: number }[] = [];
+          let key: string | undefined = `${cq},${cr}`;
+          while (key) { const [pq, pr] = key.split(',').map(Number); path.push({ q: pq, r: pr }); key = visited.get(key) || undefined; if (key === '') break; }
+          return path.reverse();
+        }
+        for (const [dq, dr] of HEX_DIRS) {
+          const nq = cq + dq, nr = cr + dr, nkey = `${nq},${nr}`;
+          if (nq >= 0 && nq < N && nr >= 0 && nr < N && this.board[nr][nq] === player && !visited.has(nkey)) {
+            visited.set(nkey, `${cq},${cr}`);
+            queue.push([nq, nr]);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  moveCursor(dq: number, dr: number) {
+    if (this.isGameOver) return;
+    const nq = this.cursorQ + dq, nr = this.cursorR + dr;
+    if (nq >= 0 && nq < this.boardSize && nr >= 0 && nr < this.boardSize) {
+      this.cursorQ = nq; this.cursorR = nr;
+      this.updateCursorPosition();
+      this.onPlaySound?.('click');
+    }
+  }
+
+  placeCursorStone() { this.makeMove(this.cursorQ, this.cursorR); }
+
+  updateStatsOnWin() {
+    const s = this.stats;
+    s.gamesPlayed++; s.wins++; s.winStreak++;
+    if (s.winStreak > s.bestStreak) s.bestStreak = s.winStreak;
+    s.totalMoves += this.moveCount;
+    if (s.fastestWin === 0 || this.gameElapsed < s.fastestWin) s.fastestWin = this.gameElapsed;
+    const sk = `${this.boardSize}x${this.boardSize}`;
+    if (!s.bySize[sk]) s.bySize[sk] = { played: 0, won: 0 };
+    s.bySize[sk].played++; s.bySize[sk].won++;
+    if (!s.byDifficulty[this.difficulty]) s.byDifficulty[this.difficulty] = { played: 0, won: 0 };
+    s.byDifficulty[this.difficulty].played++; s.byDifficulty[this.difficulty].won++;
+    this.saveStats();
+    this.checkAchievement('first_win');
+    if (this.boardSize === 7) this.checkAchievement('win_7x7');
+    if (this.boardSize === 9) this.checkAchievement('win_9x9');
+    if (this.boardSize === 11) this.checkAchievement('win_11x11');
+    if (this.difficulty === 'easy') this.checkAchievement('win_easy');
+    if (this.difficulty === 'medium') this.checkAchievement('win_medium');
+    if (this.difficulty === 'hard') this.checkAchievement('win_hard');
+    if (s.winStreak >= 3) this.checkAchievement('win_streak_3');
+    if (s.winStreak >= 5) this.checkAchievement('win_streak_5');
+    if (s.winStreak >= 10) this.checkAchievement('win_streak_10');
+    if (this.gameMode === 'speed') this.checkAchievement('speed_win');
+    if (this.gameElapsed < 60) this.checkAchievement('fast_win');
+    if (this.gameMode === 'challenge') this.checkAchievement('challenge_win');
+    if (s.gamesPlayed >= 10) this.checkAchievement('play_10');
+    if (s.gamesPlayed >= 25) this.checkAchievement('play_25');
+    if (s.gamesPlayed >= 50) this.checkAchievement('play_50');
+    if (this.moveHistory.filter(m => m.player === 1).length === this.boardSize) this.checkAchievement('minimal_win');
+    if (['7x7','9x9','11x11'].every(sz => s.bySize[sz]?.won > 0)) this.checkAchievement('all_sizes');
+  }
+
+  updateStatsOnLoss() {
+    const s = this.stats;
+    s.gamesPlayed++; s.losses++; s.winStreak = 0; s.totalMoves += this.moveCount;
+    const sk = `${this.boardSize}x${this.boardSize}`;
+    if (!s.bySize[sk]) s.bySize[sk] = { played: 0, won: 0 }; s.bySize[sk].played++;
+    if (!s.byDifficulty[this.difficulty]) s.byDifficulty[this.difficulty] = { played: 0, won: 0 };
+    s.byDifficulty[this.difficulty].played++;
+    this.saveStats();
+    if (s.gamesPlayed >= 10) this.checkAchievement('play_10');
+    if (s.gamesPlayed >= 25) this.checkAchievement('play_25');
+    if (s.gamesPlayed >= 50) this.checkAchievement('play_50');
+  }
+
+  checkAchievement(id: string) {
+    if (!this.unlockedAchievements.has(id)) {
+      this.unlockedAchievements.add(id);
+      this.saveAchievements();
+      this.pendingAchievement = id;
+      this.onAchievement?.(id);
+      this.onPlaySound?.('achievement');
+    }
+  }
+
+  loadStats(): GameStats {
+    try { const d = localStorage.getItem('neon-hex-stats'); if (d) return JSON.parse(d); } catch {}
+    return { gamesPlayed: 0, wins: 0, losses: 0, winStreak: 0, bestStreak: 0, totalMoves: 0, fastestWin: 0, bySize: {}, byDifficulty: {} };
+  }
+  saveStats() { try { localStorage.setItem('neon-hex-stats', JSON.stringify(this.stats)); } catch {} }
+  loadAchievements(): string[] { try { const d = localStorage.getItem('neon-hex-achievements'); if (d) return JSON.parse(d); } catch {} return []; }
+  saveAchievements() { try { localStorage.setItem('neon-hex-achievements', JSON.stringify([...this.unlockedAchievements])); } catch {} }
+  getFormattedTime(seconds: number): string { const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60); return `${m}:${s.toString().padStart(2, '0')}`; }
+
+  update(delta: number) {
+    // AI timer
+    if (this.isAIThinking) {
+      this.aiThinkTimer -= delta;
+      if (this.aiThinkTimer <= 0) {
+        this.isAIThinking = false;
+        if (this.aiMoveQ >= 0 && this.aiMoveR >= 0) {
+          this.currentPlayer = 2;
+          const q = this.aiMoveQ, r = this.aiMoveR;
+          this.board[r][q] = 2; this.cells[r][q].owner = 2;
+          this.moveHistory.push({ q, r, player: 2 }); this.moveCount++;
+          this.placeStoneVisual(q, r, 2);
+          this.onPlaySound?.('place');
+          const winPath = this.checkWin(2);
+          if (winPath) {
+            this.isGameOver = true; this.winner = 2;
+            this.gameElapsed = (Date.now() - this.gameStartTime) / 1000;
+            this.onWinPath?.(winPath); this.onPlaySound?.('lose'); this.updateStatsOnLoss();
+          } else { this.currentPlayer = 1; this.updateCursorPosition(); }
+          this.onStateChange?.();
+        }
+      }
+    }
+
+    // Speed mode timer
+    if (this.gameMode === 'speed' && !this.isGameOver && this.moveHistory.length > 0) {
+      if (this.currentPlayer === 1) { this.p1Time -= delta; if (this.p1Time <= 0) { this.p1Time = 0; this.isGameOver = true; this.winner = 2; this.onPlaySound?.('lose'); this.updateStatsOnLoss(); this.onStateChange?.(); } }
+      else if (!this.isAIThinking) { this.p2Time -= delta; if (this.p2Time <= 0) { this.p2Time = 0; this.isGameOver = true; this.winner = 1; this.onPlaySound?.('win'); this.updateStatsOnWin(); this.onStateChange?.(); } }
+    }
+
+    if (!this.isGameOver && this.moveHistory.length > 0) this.gameElapsed = (Date.now() - this.gameStartTime) / 1000;
+
+    // Cursor pulse
+    if (this.cursorMesh && !this.isGameOver) {
+      (this.cursorMesh.material as MeshStandardMaterial).opacity = 0.3 + Math.sin(Date.now() * 0.004) * 0.15;
+    }
+
+    // Keyboard input
+    if (this.screenState === 'playing' && !this.isGameOver) {
+      this.kdb -= delta;
+      const kb = this.input.keyboard;
+      if (this.kdb <= 0) {
+        let moved = false;
+        if (kb.getKeyDown('ArrowLeft')) { this.moveCursor(-1, 0); moved = true; }
+        else if (kb.getKeyDown('ArrowRight')) { this.moveCursor(1, 0); moved = true; }
+        else if (kb.getKeyDown('ArrowUp')) { this.moveCursor(0, -1); moved = true; }
+        else if (kb.getKeyDown('ArrowDown')) { this.moveCursor(0, 1); moved = true; }
+        if (moved) this.kdb = 0.12;
+        if (kb.getKeyDown('Space') || kb.getKeyDown('Enter')) { this.placeCursorStone(); this.kdb = 0.2; }
+        if (kb.getKeyDown('KeyZ')) { this.undoMove(); this.kdb = 0.2; }
+      }
+    }
+
+    // XR input
+    const rp = this.input.xr?.gamepads?.right;
+    if (rp && this.screenState === 'playing' && !this.isGameOver) {
+      if (rp.getButtonDown(InputComponent.A_Button)) this.placeCursorStone();
+      const stk = rp.getAxesValues(InputComponent.Thumbstick);
+      if (stk && this.kdb <= 0) {
+        if (stk.x > 0.5) { this.moveCursor(1, 0); this.kdb = 0.15; }
+        else if (stk.x < -0.5) { this.moveCursor(-1, 0); this.kdb = 0.15; }
+        else if (stk.y < -0.5) { this.moveCursor(0, 1); this.kdb = 0.15; }
+        else if (stk.y > 0.5) { this.moveCursor(0, -1); this.kdb = 0.15; }
+      }
+    }
+  }
+}

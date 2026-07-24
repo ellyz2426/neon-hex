@@ -1,0 +1,295 @@
+import {
+  createSystem,
+  PanelUI,
+  PanelDocument,
+  UIKitDocument,
+  UIKit,
+  eq,
+  Entity,
+  InputComponent,
+} from '@iwsdk/core';
+import { GameSystem, COLOR_SCHEMES, ACHIEVEMENTS, type GameMode, type Difficulty, type ColorScheme } from './game-system.js';
+import { AudioSystem } from './audio-system.js';
+import { EffectsSystem } from './effects-system.js';
+
+type PanelKey = 'menu' | 'hud' | 'results' | 'settings' | 'pause' | 'achpanel' | 'tutorial' | 'stats';
+
+export class UISystem extends createSystem({
+  menuP:     { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/menu.json')] },
+  hudP:      { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/hud.json')] },
+  resultsP:  { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/results.json')] },
+  settingsP: { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/settings.json')] },
+  pauseP:    { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/pause.json')] },
+  achP:      { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/achpanel.json')] },
+  tutP:      { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/tutorial.json')] },
+  statsP:    { required: [PanelUI, PanelDocument], where: [eq(PanelUI, 'config', './ui/stats.json')] },
+}) {
+  private game!: GameSystem;
+  private audio!: AudioSystem;
+  private effects!: EffectsSystem;
+  private panels!: Record<PanelKey, Entity>;
+  private positions!: Record<PanelKey, [number, number, number]>;
+  private docs: Partial<Record<PanelKey, UIKitDocument>> = {};
+  private visible: PanelKey = 'menu';
+  private sizeIdx = 1; // 0=7, 1=9, 2=11
+  private diffIdx = 1; // 0=easy, 1=medium, 2=hard
+  private colorIdx = 0;
+  private modeIdx = 0;
+  private achPage = 0;
+  private hudTimer = 0;
+  private onThemeChange?: (colorIdx: number) => void;
+
+  private sizes = [7, 9, 11];
+  private diffs: Difficulty[] = ['easy', 'medium', 'hard'];
+  private colorKeys: ColorScheme[] = ['cyan', 'green', 'pink', 'gold'];
+  private modeKeys: GameMode[] = ['classic', 'speed', 'zen', 'challenge', 'twoplayer'];
+  private modeNames = ['Classic', 'Speed', 'Zen', 'Challenge', '2 Player'];
+  private diffNames = ['Easy', 'Medium', 'Hard'];
+  private colorNames = ['Neon Cyan', 'Matrix Green', 'Sakura Pink', 'Solar Gold'];
+
+  setRefs(r: {
+    game: GameSystem;
+    audio: AudioSystem;
+    effects: EffectsSystem;
+    panels: Record<string, Entity>;
+    positions: Record<string, [number, number, number]>;
+    onThemeChange?: (colorIdx: number) => void;
+  }) {
+    this.game = r.game;
+    this.audio = r.audio;
+    this.effects = r.effects;
+    this.panels = r.panels as Record<PanelKey, Entity>;
+    this.positions = r.positions as Record<PanelKey, [number, number, number]>;
+    this.onThemeChange = r.onThemeChange;
+
+    // Wire game callbacks
+    this.game.onStateChange = () => this.onGameStateChange();
+    this.game.onPlaySound = (s) => this.audio.sfx(s);
+    this.game.onWinPath = (path) => {
+      const colors = COLOR_SCHEMES[this.game.colorScheme];
+      const c = this.game.winner === 1 ? colors.p1 : colors.p2;
+      this.effects.showWinPath(path, (q, r) => this.game.hexToWorld(q, r), c, this.game.getBoardGroup());
+    };
+    this.game.onAchievement = (id) => this.showAchNotification(id);
+  }
+
+  init() {
+    const wirePanel = (qName: string, key: PanelKey, cb: (doc: UIKitDocument) => void) => {
+      (this.queries as any)[qName].subscribe('qualify', (entity: Entity) => {
+        const doc = entity.getValue(PanelDocument, 'document') as UIKitDocument | undefined;
+        if (!doc) return;
+        this.docs[key] = doc;
+        cb(doc);
+      });
+    };
+
+    wirePanel('menuP', 'menu', (doc) => {
+      this.btn(doc, 'btn-play', () => this.startGame());
+      this.btn(doc, 'btn-settings', () => this.showPanel('settings'));
+      this.btn(doc, 'btn-tutorial', () => this.showPanel('tutorial'));
+      this.btn(doc, 'btn-achievements', () => { this.achPage = 0; this.updAchPanel(); this.showPanel('achpanel'); });
+      this.btn(doc, 'btn-stats', () => { this.updStatsPanel(); this.showPanel('stats'); });
+      this.btn(doc, 'btn-mode-prev', () => { this.modeIdx = (this.modeIdx + this.modeKeys.length - 1) % this.modeKeys.length; this.updMenuDisplay(); });
+      this.btn(doc, 'btn-mode-next', () => { this.modeIdx = (this.modeIdx + 1) % this.modeKeys.length; this.updMenuDisplay(); });
+      this.btn(doc, 'btn-size-prev', () => { this.sizeIdx = (this.sizeIdx + this.sizes.length - 1) % this.sizes.length; this.updMenuDisplay(); });
+      this.btn(doc, 'btn-size-next', () => { this.sizeIdx = (this.sizeIdx + 1) % this.sizes.length; this.updMenuDisplay(); });
+      this.btn(doc, 'btn-diff-prev', () => { this.diffIdx = (this.diffIdx + this.diffs.length - 1) % this.diffs.length; this.updMenuDisplay(); });
+      this.btn(doc, 'btn-diff-next', () => { this.diffIdx = (this.diffIdx + 1) % this.diffs.length; this.updMenuDisplay(); });
+      this.updMenuDisplay();
+    });
+
+    wirePanel('hudP', 'hud', () => {});
+
+    wirePanel('resultsP', 'results', (doc) => {
+      this.btn(doc, 'btn-replay', () => this.startGame());
+      this.btn(doc, 'btn-menu', () => { this.effects.clearWinGlow(); this.showPanel('menu'); });
+    });
+
+    wirePanel('settingsP', 'settings', (doc) => {
+      this.btn(doc, 'btn-color-prev', () => { this.colorIdx = (this.colorIdx + this.colorKeys.length - 1) % this.colorKeys.length; this.updSettingsDisplay(); this.applyTheme(); });
+      this.btn(doc, 'btn-color-next', () => { this.colorIdx = (this.colorIdx + 1) % this.colorKeys.length; this.updSettingsDisplay(); this.applyTheme(); });
+      this.btn(doc, 'btn-sound', () => { this.audio.muted = !this.audio.muted; this.updSettingsDisplay(); });
+      this.btn(doc, 'btn-back', () => this.showPanel('menu'));
+      this.updSettingsDisplay();
+    });
+
+    wirePanel('pauseP', 'pause', (doc) => {
+      this.btn(doc, 'btn-resume', () => this.showPanel('hud'));
+      this.btn(doc, 'btn-restart', () => this.startGame());
+      this.btn(doc, 'btn-quit', () => { this.effects.clearWinGlow(); this.showPanel('menu'); });
+    });
+
+    wirePanel('achP', 'achpanel', (doc) => {
+      this.btn(doc, 'btn-back', () => this.showPanel('menu'));
+      this.btn(doc, 'btn-prev', () => { if (this.achPage > 0) { this.achPage--; this.updAchPanel(); } });
+      this.btn(doc, 'btn-next', () => {
+        const maxPage = Math.ceil(ACHIEVEMENTS.length / 5) - 1;
+        if (this.achPage < maxPage) { this.achPage++; this.updAchPanel(); }
+      });
+    });
+
+    wirePanel('tutP', 'tutorial', (doc) => {
+      this.btn(doc, 'btn-back', () => this.showPanel('menu'));
+    });
+
+    wirePanel('statsP', 'stats', (doc) => {
+      this.btn(doc, 'btn-back', () => this.showPanel('menu'));
+    });
+  }
+
+  private btn(doc: UIKitDocument, id: string, cb: () => void) {
+    const el = doc.getElementById(id) as UIKit.Text | undefined;
+    el?.addEventListener('click', () => { this.audio.sfx('select'); cb(); });
+  }
+
+  private txt(key: PanelKey, id: string, text: string) {
+    const el = this.docs[key]?.getElementById(id) as UIKit.Text | undefined;
+    el?.setProperties({ text });
+  }
+
+  showPanel(key: PanelKey) {
+    this.visible = key;
+    const keys: PanelKey[] = ['menu', 'hud', 'results', 'settings', 'pause', 'achpanel', 'tutorial', 'stats'];
+    for (const k of keys) {
+      const ent = this.panels[k];
+      if (!ent?.object3D) continue;
+      const pos = this.positions[k];
+      if (k === key) {
+        ent.object3D.position.set(pos[0], pos[1], pos[2]);
+      } else {
+        ent.object3D.position.set(0, -50, 0);
+      }
+    }
+    // Update game system screen state
+    if (this.game) {
+      this.game.screenState = key === 'hud' ? 'playing' : key;
+    }
+  }
+
+  private updMenuDisplay() {
+    this.txt('menu', 'txt-mode', this.modeNames[this.modeIdx]);
+    this.txt('menu', 'txt-size', `${this.sizes[this.sizeIdx]}x${this.sizes[this.sizeIdx]}`);
+    this.txt('menu', 'txt-diff', this.diffNames[this.diffIdx]);
+  }
+
+  private updSettingsDisplay() {
+    this.txt('settings', 'txt-color', this.colorNames[this.colorIdx]);
+    this.txt('settings', 'txt-sound', this.audio.muted ? 'OFF' : 'ON');
+  }
+
+  private applyTheme() {
+    this.game.colorScheme = this.colorKeys[this.colorIdx];
+    this.effects.setAccentColor(COLOR_SCHEMES[this.colorKeys[this.colorIdx]].accent);
+    this.onThemeChange?.(this.colorIdx);
+  }
+
+  private startGame() {
+    this.effects.clearWinGlow();
+    this.game.startGame(this.modeKeys[this.modeIdx], this.sizes[this.sizeIdx], this.diffs[this.diffIdx]);
+    this.showPanel('hud');
+    this.updHud();
+  }
+
+  private onGameStateChange() {
+    this.updHud();
+    if (this.game.isGameOver) {
+      this.showResults();
+    }
+  }
+
+  private updHud() {
+    const g = this.game;
+    const turn = g.currentPlayer === 1 ? 'Your Turn' : (g.isAIThinking ? 'AI Thinking...' : 'P2 Turn');
+    this.txt('hud', 'txt-turn', g.isGameOver ? 'Game Over' : turn);
+    this.txt('hud', 'txt-mode', `${this.modeNames[this.modeIdx]} ${g.boardSize}x${g.boardSize}`);
+    this.txt('hud', 'txt-moves', `Moves: ${g.moveCount}`);
+    if (g.gameMode === 'speed') {
+      this.txt('hud', 'txt-timer', `P1: ${g.getFormattedTime(g.p1Time)}  P2: ${g.getFormattedTime(g.p2Time)}`);
+    } else {
+      this.txt('hud', 'txt-timer', g.getFormattedTime(g.gameElapsed));
+    }
+    if (g.gameMode === 'zen') {
+      this.txt('hud', 'txt-hint', 'Z = Undo');
+    } else {
+      this.txt('hud', 'txt-hint', '');
+    }
+  }
+
+  private showResults() {
+    const g = this.game;
+    if (g.winner === 1) {
+      this.txt('results', 'txt-result', 'YOU WIN!');
+    } else if (g.winner === 2) {
+      this.txt('results', 'txt-result', g.gameMode === 'twoplayer' ? 'PLAYER 2 WINS!' : 'AI WINS!');
+    } else {
+      this.txt('results', 'txt-result', 'GAME OVER');
+    }
+    this.txt('results', 'txt-time', `Time: ${g.getFormattedTime(g.gameElapsed)}`);
+    this.txt('results', 'txt-total-moves', `Moves: ${g.moveCount}`);
+    this.txt('results', 'txt-difficulty', `${this.diffNames[this.diffIdx]} | ${g.boardSize}x${g.boardSize}`);
+    this.showPanel('results');
+  }
+
+  private showAchNotification(id: string) {
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+    if (!ach) return;
+    this.txt('hud', 'txt-hint', `Achievement: ${ach.name}!`);
+  }
+
+  private updAchPanel() {
+    const perPage = 5;
+    const start = this.achPage * perPage;
+    for (let i = 0; i < perPage; i++) {
+      const idx = start + i;
+      if (idx < ACHIEVEMENTS.length) {
+        const a = ACHIEVEMENTS[idx];
+        const unlocked = this.game.unlockedAchievements.has(a.id);
+        this.txt('achpanel', `txt-ach-${i + 1}`, `${unlocked ? '[*]' : '[ ]'} ${a.name}`);
+        this.txt('achpanel', `txt-ach-desc-${i + 1}`, a.desc);
+      } else {
+        this.txt('achpanel', `txt-ach-${i + 1}`, '');
+        this.txt('achpanel', `txt-ach-desc-${i + 1}`, '');
+      }
+    }
+    const maxPage = Math.ceil(ACHIEVEMENTS.length / perPage) - 1;
+    this.txt('achpanel', 'txt-page', `${this.achPage + 1} / ${maxPage + 1}`);
+  }
+
+  private updStatsPanel() {
+    const s = this.game.stats;
+    this.txt('stats', 'txt-played', `Games Played: ${s.gamesPlayed}`);
+    this.txt('stats', 'txt-wins', `Wins: ${s.wins}`);
+    this.txt('stats', 'txt-losses', `Losses: ${s.losses}`);
+    this.txt('stats', 'txt-streak', `Win Streak: ${s.winStreak} (Best: ${s.bestStreak})`);
+    this.txt('stats', 'txt-moves', `Total Moves: ${s.totalMoves}`);
+    this.txt('stats', 'txt-fastest', `Fastest Win: ${s.fastestWin > 0 ? this.game.getFormattedTime(s.fastestWin) : '--'}`);
+    const achCount = this.game.unlockedAchievements.size;
+    this.txt('stats', 'txt-achievements', `Achievements: ${achCount} / ${ACHIEVEMENTS.length}`);
+  }
+
+  update(delta: number) {
+    // Update HUD periodically
+    if (this.visible === 'hud' && !this.game.isGameOver) {
+      this.hudTimer += delta;
+      if (this.hudTimer > 0.25) {
+        this.hudTimer = 0;
+        this.updHud();
+      }
+    }
+
+    // Keyboard pause
+    if (this.game && this.visible === 'hud' && !this.game.isGameOver) {
+      if (this.input.keyboard.getKeyDown('Escape')) {
+        this.showPanel('pause');
+      }
+    }
+
+    // XR pause (menu button or B)
+    const rp = this.input.xr?.gamepads?.right;
+    if (rp && this.visible === 'hud' && !this.game.isGameOver) {
+      if (rp.getButtonDown(InputComponent.B_Button)) {
+        this.showPanel('pause');
+      }
+    }
+  }
+}

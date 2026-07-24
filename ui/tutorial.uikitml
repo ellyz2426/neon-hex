@@ -1,0 +1,22 @@
+<panel>
+  <style>
+    .root { flexDirection: column; alignItems: center; gap: 6; padding: 16; backgroundColor: #0a0a1aee; borderRadius: 12; width: 380; }
+    .title { fontSize: 22; color: #00ffff; fontWeight: bold; }
+    .section { fontSize: 14; color: #00ccaa; fontWeight: bold; }
+    .text { fontSize: 11; color: #aabbcc; width: 340; }
+    .back-btn { fontSize: 12; color: #6688aa; backgroundColor: #111122; padding: 6; borderRadius: 6; cursor: pointer; }
+  </style>
+  <text class="title">How to Play</text>
+  <text class="section">Goal</text>
+  <text class="text">Connect your two edges with an unbroken chain of stones. You play cyan (left to right), AI plays magenta (top to bottom).</text>
+  <text class="section">Rules</text>
+  <text class="text">Take turns placing one stone on any empty hex. First to connect their sides wins. No draws are possible in Hex!</text>
+  <text class="section">Controls</text>
+  <text class="text">Keyboard: Arrow keys to move cursor, Space/Enter to place, Z to undo (Zen mode), Esc to pause.</text>
+  <text class="text">VR: Thumbstick to navigate, Trigger/A to place, B to pause, Y to undo.</text>
+  <text class="section">Strategy Tips</text>
+  <text class="text">- Control the center for the strongest position</text>
+  <text class="text">- Build bridges: two stones connected by two shared empty neighbors form an unblockable virtual connection</text>
+  <text class="text">- Watch for ladder patterns that force your opponent into a losing sequence</text>
+  <text name="btn-back" class="back-btn">Back</text>
+</panel>

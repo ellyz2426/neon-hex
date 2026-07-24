@@ -1,0 +1,20 @@
+<panel>
+  <style>
+    .root { flexDirection: column; alignItems: center; gap: 4; padding: 8; backgroundColor: #0a0a1acc; borderRadius: 8; width: 280; }
+    .row { flexDirection: row; gap: 8; alignItems: center; justifyContent: center; }
+    .turn { fontSize: 16; color: #00ffff; fontWeight: bold; }
+    .info { fontSize: 11; color: #8899aa; }
+    .color-dot { width: 14; height: 14; borderRadius: 7; backgroundColor: #00ffff; }
+    .ach-toast { fontSize: 11; color: #ffcc00; fontWeight: bold; }
+  </style>
+  <container class="row">
+    <container name="turn-color" class="color-dot"></container>
+    <text name="turn-text" class="turn">Your Turn</text>
+  </container>
+  <container class="row">
+    <text name="moves-text" class="info">Moves: 0</text>
+    <text name="time-text" class="info">Time: 0:00</text>
+  </container>
+  <text name="mode-text" class="info">Classic 9x9</text>
+  <text name="ach-toast" class="ach-toast"></text>
+</panel>

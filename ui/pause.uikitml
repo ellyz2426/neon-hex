@@ -1,0 +1,11 @@
+<panel>
+  <style>
+    .root { flexDirection: column; alignItems: center; gap: 10; padding: 20; backgroundColor: #0a0a1aee; borderRadius: 12; width: 300; }
+    .title { fontSize: 24; color: #ffcc00; fontWeight: bold; }
+    .btn { fontSize: 14; color: #aaaacc; backgroundColor: #1a1a2e; padding: 10; borderRadius: 8; cursor: pointer; width: 180; textAlign: center; }
+  </style>
+  <text class="title">PAUSED</text>
+  <text name="btn-resume" class="btn">Resume</text>
+  <text name="btn-restart" class="btn">Restart</text>
+  <text name="btn-quit" class="btn">Main Menu</text>
+</panel>
