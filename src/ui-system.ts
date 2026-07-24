@@ -151,7 +151,16 @@ export class UISystem extends createSystem({
       this.updMenuDisplay();
     });
 
-    wirePanel('hudP', 'hud', () => {});
+    wirePanel('hudP', 'hud', (doc) => {
+      this.btn(doc, 'btn-swap', () => {
+        if (this.game.swapAvailable && this.game.currentPlayer === 1) {
+          // Player manually swaps
+          this.game.performSwap();
+          this.game.swapAvailable = false;
+          this.updHud();
+        }
+      });
+    });
 
     wirePanel('resultsP', 'results', (doc) => {
       this.btn(doc, 'btn-replay', () => this.startGame());
@@ -272,15 +281,36 @@ export class UISystem extends createSystem({
       const p2Str = g.getFormattedTime(g.p2Time);
       // Show warning indicator when time is low
       const warn = g.currentPlayer === 1 && g.p1Time <= 15;
-      const timerText = warn ? `⚠ P1: ${p1Str}  P2: ${p2Str}` : `P1: ${p1Str}  P2: ${p2Str}`;
+      const timerText = warn ? `P1: ${p1Str}  P2: ${p2Str}` : `P1: ${p1Str}  P2: ${p2Str}`;
       this.txt('hud', 'txt-timer', timerText);
     } else {
       this.txt('hud', 'txt-timer', g.getFormattedTime(g.gameElapsed));
     }
+
+    // Show last 3 moves
+    const moves = g.moveHistory.slice(-3);
+    if (moves.length > 0) {
+      const letters = 'ABCDEFGHIJK';
+      const parts = moves.map(m => {
+        const col = letters[m.q] ?? `${m.q}`;
+        return `${m.player === 1 ? 'P1' : 'P2'}:${col}${m.r + 1}`;
+      });
+      this.txt('hud', 'txt-last-moves', parts.join('  '));
+    } else {
+      this.txt('hud', 'txt-last-moves', '');
+    }
+
     if (g.gameMode === 'zen') {
       this.txt('hud', 'txt-hint', 'Z = Undo');
     } else {
       this.txt('hud', 'txt-hint', '');
+    }
+
+    // Swap button
+    if (g.swapAvailable && g.currentPlayer === 1 && !g.isGameOver) {
+      this.txt('hud', 'btn-swap', 'SWAP (take AI stone)');
+    } else {
+      this.txt('hud', 'btn-swap', '');
     }
   }
 

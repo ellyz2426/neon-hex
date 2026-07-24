@@ -5,6 +5,8 @@
     .turn { fontSize: 16; color: #00ffff; fontWeight: bold; }
     .info { fontSize: 11; color: #8899aa; }
     .hint { fontSize: 11; color: #ffcc00; fontWeight: bold; }
+    .swap-btn { fontSize: 11; color: #000000; backgroundColor: #ffcc00; padding: 4; borderRadius: 4; cursor: pointer; fontWeight: bold; }
+    .last-moves { fontSize: 9; color: #556677; }
   </style>
   <text name="txt-turn" class="turn">Your Turn</text>
   <container class="row">
@@ -12,5 +14,7 @@
     <text name="txt-timer" class="info">0:00</text>
   </container>
   <text name="txt-mode" class="info">Classic 9x9</text>
+  <text name="txt-last-moves" class="last-moves"></text>
   <text name="txt-hint" class="hint"></text>
+  <text name="btn-swap" class="swap-btn"></text>
 </panel>

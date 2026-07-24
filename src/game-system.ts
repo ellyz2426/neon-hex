@@ -454,8 +454,8 @@ export class GameSystem extends createSystem({
     this.winner = 0;
     this.moveHistory = [];
     this.moveCount = 0;
-    this.p1Time = 90;
-    this.p2Time = 90;
+    this.p1Time = size === 7 ? 60 : size === 9 ? 90 : 120; // Scale timer with board size
+    this.p2Time = this.p1Time;
     this.gameStartTime = Date.now();
     this.gameElapsed = 0;
     this.isAIThinking = false;
@@ -470,6 +470,10 @@ export class GameSystem extends createSystem({
     this.boardRotY = 0;
     this.timerWarningPlayed = false;
     this.timerCriticalPlayed = false;
+    this.zoomLevel = 1.0;
+    this.targetZoom = 1.0;
+    // Scale hex size based on board size for readability
+    this.hexSize = size === 7 ? 0.30 : size === 9 ? 0.25 : 0.20;
     this.clearMoveNumberMarkers();
     this.createBoard();
     if (mode === 'challenge') this.placeChallengeStonesForAI();

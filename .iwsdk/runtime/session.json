@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "sessionId": "6787403e-80df-4d33-b737-bf3251dba71e",
+  "sessionId": "74555252-e732-4c29-93e6-8766c13cf94c",
   "workspaceRoot": "/home/hatch/workspace/neon-hex",
-  "pid": 35364,
+  "pid": 36637,
   "port": 5173,
   "localUrl": "http://localhost:5173/",
   "networkUrls": [
@@ -14,10 +14,10 @@
     "connected": true,
     "commandReady": true,
     "connectedClientCount": 1,
-    "lastTransitionAt": "2026-07-24T14:11:49.867Z",
-    "lastBridgeConnectedAt": "2026-07-24T14:11:24.840Z",
-    "lastCommandReadyAt": "2026-07-24T14:11:49.867Z"
+    "lastTransitionAt": "2026-07-24T14:15:15.481Z",
+    "lastBridgeConnectedAt": "2026-07-24T14:14:51.862Z",
+    "lastCommandReadyAt": "2026-07-24T14:15:15.481Z"
   },
-  "registeredAt": "2026-07-24T14:11:22.887Z",
-  "updatedAt": "2026-07-24T14:11:49.875Z"
+  "registeredAt": "2026-07-24T14:14:49.818Z",
+  "updatedAt": "2026-07-24T14:15:15.490Z"
 }

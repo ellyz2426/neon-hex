@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
   "workspaceRoot": "/home/hatch/workspace/neon-hex",
-  "pid": 35364,
+  "pid": 36637,
   "command": "npm",
   "args": [
     "run",
     "dev:runtime"
   ],
-  "logPath": "/home/hatch/workspace/neon-hex/.iwsdk/runtime/logs/dev-1784902281065.log",
+  "logPath": "/home/hatch/workspace/neon-hex/.iwsdk/runtime/logs/dev-1784902487918.log",
   "scriptName": "dev:runtime",
   "port": 5173,
   "openBrowser": false,
-  "createdAt": "2026-07-24T14:11:24.960Z"
+  "createdAt": "2026-07-24T14:14:51.939Z"
 }

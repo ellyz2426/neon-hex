@@ -66,10 +66,30 @@
         "type": "custom",
         "children": [],
         "properties": {
+          "name": "txt-last-moves",
+          "class": "last-moves"
+        },
+        "dataUid": "uid-7"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [],
+        "properties": {
           "name": "txt-hint",
           "class": "hint"
         },
-        "dataUid": "uid-7"
+        "dataUid": "uid-8"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [],
+        "properties": {
+          "name": "btn-swap",
+          "class": "swap-btn"
+        },
+        "dataUid": "uid-9"
       }
     ],
     "properties": {},
@@ -114,6 +134,23 @@
         "color": "#ffcc00",
         "fontWeight": "bold"
       }
+    },
+    "swap-btn": {
+      "content": {
+        "fontSize": "11",
+        "color": "#000000",
+        "backgroundColor": "#ffcc00",
+        "padding": "4",
+        "borderRadius": 4,
+        "cursor": "pointer",
+        "fontWeight": "bold"
+      }
+    },
+    "last-moves": {
+      "content": {
+        "fontSize": "9",
+        "color": "#556677"
+      }
     }
   },
   "ranges": {
@@ -123,7 +160,7 @@
         "column": 0
       },
       "end": {
-        "line": 15,
+        "line": 19,
         "column": 8
       }
     },
@@ -177,64 +214,104 @@
         "column": 9
       }
     },
-    "uid-2": {
+    "swap-btn": {
+      "start": {
+        "line": 7,
+        "column": 4
+      },
+      "end": {
+        "line": 7,
+        "column": 13
+      }
+    },
+    "last-moves": {
       "start": {
         "line": 8,
-        "column": 2
+        "column": 4
       },
       "end": {
         "line": 8,
+        "column": 15
+      }
+    },
+    "uid-2": {
+      "start": {
+        "line": 10,
+        "column": 2
+      },
+      "end": {
+        "line": 10,
         "column": 53
       }
     },
     "uid-3": {
       "start": {
-        "line": 9,
+        "line": 11,
         "column": 2
       },
       "end": {
-        "line": 12,
+        "line": 14,
         "column": 14
       }
     },
     "uid-4": {
       "start": {
-        "line": 10,
+        "line": 12,
         "column": 4
       },
       "end": {
-        "line": 10,
+        "line": 12,
         "column": 55
       }
     },
     "uid-5": {
       "start": {
-        "line": 11,
+        "line": 13,
         "column": 4
       },
       "end": {
-        "line": 11,
+        "line": 13,
         "column": 51
       }
     },
     "uid-6": {
       "start": {
-        "line": 13,
+        "line": 15,
         "column": 2
       },
       "end": {
-        "line": 13,
+        "line": 15,
         "column": 55
       }
     },
     "uid-7": {
       "start": {
-        "line": 14,
+        "line": 16,
         "column": 2
       },
       "end": {
-        "line": 14,
+        "line": 16,
+        "column": 56
+      }
+    },
+    "uid-8": {
+      "start": {
+        "line": 17,
+        "column": 2
+      },
+      "end": {
+        "line": 17,
         "column": 44
+      }
+    },
+    "uid-9": {
+      "start": {
+        "line": 18,
+        "column": 2
+      },
+      "end": {
+        "line": 18,
+        "column": 48
       }
     }
   }
