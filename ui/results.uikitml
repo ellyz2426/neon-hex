@@ -31,6 +31,7 @@
   <text name="txt-difficulty" class="stat">Medium | 9x9</text>
   <text name="txt-winrate" class="stat">Win Rate: --</text>
   <text name="txt-achievement" class="stat-hi"></text>
+  <text name="txt-suggest" class="subtitle"></text>
   <container class="row">
     <text name="btn-replay" class="btn-play">Play Again</text>
     <text name="btn-menu" class="btn">Menu</text>

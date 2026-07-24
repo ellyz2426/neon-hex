@@ -178,6 +178,16 @@
         "dataUid": "uid-17"
       },
       {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [],
+        "properties": {
+          "name": "txt-suggest",
+          "class": "subtitle"
+        },
+        "dataUid": "uid-18"
+      },
+      {
         "sourceTag": "container",
         "type": "custom",
         "children": [
@@ -191,7 +201,7 @@
               "name": "btn-replay",
               "class": "btn-play"
             },
-            "dataUid": "uid-19"
+            "dataUid": "uid-20"
           },
           {
             "sourceTag": "text",
@@ -203,13 +213,13 @@
               "name": "btn-menu",
               "class": "btn"
             },
-            "dataUid": "uid-20"
+            "dataUid": "uid-21"
           }
         ],
         "properties": {
           "class": "row"
         },
-        "dataUid": "uid-18"
+        "dataUid": "uid-19"
       }
     ],
     "properties": {},
@@ -306,7 +316,7 @@
         "column": 0
       },
       "end": {
-        "line": 37,
+        "line": 38,
         "column": 8
       }
     },
@@ -576,18 +586,18 @@
         "column": 2
       },
       "end": {
-        "line": 36,
-        "column": 14
+        "line": 33,
+        "column": 51
       }
     },
     "uid-19": {
       "start": {
         "line": 34,
-        "column": 4
+        "column": 2
       },
       "end": {
-        "line": 34,
-        "column": 62
+        "line": 37,
+        "column": 14
       }
     },
     "uid-20": {
@@ -597,6 +607,16 @@
       },
       "end": {
         "line": 35,
+        "column": 62
+      }
+    },
+    "uid-21": {
+      "start": {
+        "line": 36,
+        "column": 4
+      },
+      "end": {
+        "line": 36,
         "column": 49
       }
     }

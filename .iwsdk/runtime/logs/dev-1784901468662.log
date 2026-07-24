@@ -1,0 +1,47 @@
+
+> neon-hex@1.0.0 dev:runtime
+> vite
+
+🚀 Generating initial UIKitML files for dev server...
+👁️  UIKitML file watcher started - monitoring for changes...
+
+  VITE v7.3.6  ready in 1613 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: http://198.19.0.2:5173/
+🖥️  IWSDK: Using SwiftShader (software rendering) — no GPU detected
+📝 UIKitML file change: ui/stats.uikitml
+✅ UIKitML file recompiled: stats.uikitml
+📝 UIKitML file change: ui/results.uikitml
+✅ UIKitML file recompiled: results.uikitml
+2:00:24 PM [vite] (client) page reload src/game-system.ts
+[browser:pageerror] TypeError: this.loadHistory is not a function
+    at <instance_members_initializer> (http://localhost:5173/src/game-system.ts?t=1784901624919:87:22)
+    at new GameSystem (http://localhost:5173/src/game-system.ts?t=1784901624919:55:8)
+    at World2.registerSystem (http://localhost:5173/node_modules/.vite/deps/chunk-TTD5HGSZ.js?v=8d6f0a64:1304:28)
+    at http://localhost:5173/src/index.ts?t=1784901624919:93:7
+2:00:44 PM [vite] (client) page reload src/game-system.ts
+2:00:58 PM [vite] (client) page reload src/game-system.ts
+2:01:10 PM [vite] (client) page reload src/ui-system.ts
+2:01:20 PM [vite] (client) page reload src/ui-system.ts
+2:01:30 PM [vite] (client) page reload src/ui-system.ts
+2:01:47 PM [vite] (client) page reload src/ui-system.ts
+2:01:58 PM [vite] (client) page reload src/audio-system.ts
+2:02:54 PM [vite] (client) page reload src/game-system.ts
+2:03:12 PM [vite] (client) page reload src/game-system.ts
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+

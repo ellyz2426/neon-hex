@@ -126,6 +126,10 @@ export class AudioSystem extends createSystem({}) {
     if (this.ctx.state === 'suspended') this.ctx.resume();
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
+    // Pitch variation for placement and click sounds
+    if (name === 'place' || name === 'click') {
+      src.playbackRate.value = 0.9 + Math.random() * 0.2; // 0.9 - 1.1x
+    }
     const gain = this.ctx.createGain();
     gain.gain.value = 0.5;
     src.connect(gain).connect(this.ctx.destination);

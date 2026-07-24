@@ -1,18 +1,79 @@
 <panel>
   <style>
-    .root { flexDirection: column; alignItems: center; gap: 6; padding: 16; backgroundColor: #0a0a1aee; borderRadius: 12; width: 320; }
+    .root { flexDirection: column; alignItems: center; gap: 5; padding: 14; backgroundColor: #0a0a1aee; borderRadius: 12; width: 360; }
     .title { fontSize: 22; color: #00ffff; fontWeight: bold; }
-    .stat { fontSize: 12; color: #8899aa; }
-    .stat-hl { fontSize: 13; color: #00ffcc; fontWeight: bold; }
+    .divider { width: 320; height: 1; backgroundColor: #223344; }
+    .section { fontSize: 13; color: #00ccaa; fontWeight: bold; }
+    .stat { fontSize: 11; color: #8899aa; }
+    .stat-hl { fontSize: 12; color: #00ffcc; fontWeight: bold; }
+    .row { flexDirection: row; gap: 8; justifyContent: center; }
+    .col { flexDirection: column; alignItems: center; gap: 2; }
+    .val { fontSize: 14; color: #00ffcc; fontWeight: bold; }
+    .lbl { fontSize: 9; color: #667788; }
+    .hist { fontSize: 10; color: #8899aa; }
     .back-btn { fontSize: 12; color: #6688aa; backgroundColor: #111122; padding: 6; borderRadius: 6; cursor: pointer; }
   </style>
   <text class="title">Statistics</text>
-  <text name="txt-played" class="stat">Games Played: 0</text>
-  <text name="txt-wins" class="stat">Wins: 0</text>
-  <text name="txt-losses" class="stat">Losses: 0</text>
-  <text name="txt-streak" class="stat">Win Streak: 0 (Best: 0)</text>
-  <text name="txt-moves" class="stat">Total Moves: 0</text>
+  <container class="row">
+    <container class="col">
+      <text name="txt-played-val" class="val">0</text>
+      <text class="lbl">Played</text>
+    </container>
+    <container class="col">
+      <text name="txt-wins-val" class="val">0</text>
+      <text class="lbl">Wins</text>
+    </container>
+    <container class="col">
+      <text name="txt-losses-val" class="val">0</text>
+      <text class="lbl">Losses</text>
+    </container>
+    <container class="col">
+      <text name="txt-streak-val" class="val">0</text>
+      <text class="lbl">Streak</text>
+    </container>
+  </container>
+  <text name="txt-best-streak" class="stat">Best: 0</text>
   <text name="txt-fastest" class="stat">Fastest Win: --</text>
+  <container class="divider"></container>
+  <text class="section">By Difficulty</text>
+  <container class="row">
+    <container class="col">
+      <text name="txt-easy-rate" class="stat-hl">--</text>
+      <text class="lbl">Easy</text>
+    </container>
+    <container class="col">
+      <text name="txt-med-rate" class="stat-hl">--</text>
+      <text class="lbl">Medium</text>
+    </container>
+    <container class="col">
+      <text name="txt-hard-rate" class="stat-hl">--</text>
+      <text class="lbl">Hard</text>
+    </container>
+  </container>
+  <container class="divider"></container>
+  <text class="section">By Board Size</text>
+  <container class="row">
+    <container class="col">
+      <text name="txt-7x7-rate" class="stat-hl">--</text>
+      <text class="lbl">7x7</text>
+    </container>
+    <container class="col">
+      <text name="txt-9x9-rate" class="stat-hl">--</text>
+      <text class="lbl">9x9</text>
+    </container>
+    <container class="col">
+      <text name="txt-11x11-rate" class="stat-hl">--</text>
+      <text class="lbl">11x11</text>
+    </container>
+  </container>
+  <container class="divider"></container>
+  <text class="section">Recent Games</text>
+  <text name="txt-hist-1" class="hist">--</text>
+  <text name="txt-hist-2" class="hist">--</text>
+  <text name="txt-hist-3" class="hist">--</text>
+  <text name="txt-hist-4" class="hist">--</text>
+  <text name="txt-hist-5" class="hist">--</text>
+  <container class="divider"></container>
   <text name="txt-achievements" class="stat-hl">Achievements: 0 / 20</text>
   <text name="btn-back" class="back-btn">Back</text>
 </panel>

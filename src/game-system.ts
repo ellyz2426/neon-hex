@@ -114,6 +114,9 @@ export class GameSystem extends createSystem({
   pendingAchievement = '';
   hexSize = 0.25;
 
+  // Game history (last N results)
+  gameHistory: { won: boolean; diff: string; size: number; mode: string; time: number; moves: number }[] = [];
+
   // Input debounce
   private kdb = 0;
 
@@ -181,6 +184,8 @@ export class GameSystem extends createSystem({
     this.boardGroup.position.set(0, 0.85, -1.6);
     this.boardGroup.rotation.x = -Math.PI * 0.35;
     this.world.scene.add(this.boardGroup);
+    // Load game history from localStorage
+    this.gameHistory = this.loadHistory();
   }
 
   getBoardGroup(): Group { return this.boardGroup; }
@@ -1209,6 +1214,7 @@ export class GameSystem extends createSystem({
       });
     });
     if (hasBridge) this.checkAchievement('bridge_win');
+    this.addHistoryEntry(true);
   }
 
   updateStatsOnLoss() {
@@ -1222,6 +1228,7 @@ export class GameSystem extends createSystem({
     if (s.gamesPlayed >= 10) this.checkAchievement('play_10');
     if (s.gamesPlayed >= 25) this.checkAchievement('play_25');
     if (s.gamesPlayed >= 50) this.checkAchievement('play_50');
+    this.addHistoryEntry(false);
   }
 
   checkAchievement(id: string) {
@@ -1241,6 +1248,45 @@ export class GameSystem extends createSystem({
   saveStats() { try { localStorage.setItem('neon-hex-stats', JSON.stringify(this.stats)); } catch {} }
   loadAchievements(): string[] { try { const d = localStorage.getItem('neon-hex-achievements'); if (d) return JSON.parse(d); } catch {} return []; }
   saveAchievements() { try { localStorage.setItem('neon-hex-achievements', JSON.stringify([...this.unlockedAchievements])); } catch {} }
+
+  // Game history persistence
+  loadHistory(): { won: boolean; diff: string; size: number; mode: string; time: number; moves: number }[] {
+    try { const d = localStorage.getItem('neon-hex-history'); if (d) return JSON.parse(d); } catch {}
+    return [];
+  }
+  saveHistory() {
+    try { localStorage.setItem('neon-hex-history', JSON.stringify(this.gameHistory.slice(-20))); } catch {}
+  }
+  addHistoryEntry(won: boolean) {
+    this.gameHistory.push({
+      won,
+      diff: this.difficulty,
+      size: this.boardSize,
+      mode: this.gameMode,
+      time: this.gameElapsed,
+      moves: this.moveCount,
+    });
+    if (this.gameHistory.length > 20) this.gameHistory = this.gameHistory.slice(-20);
+    this.saveHistory();
+  }
+
+  // Settings persistence
+  loadSettings(): { mode: number; size: number; diff: number; color: number; muted: boolean } | null {
+    try { const d = localStorage.getItem('neon-hex-settings'); if (d) return JSON.parse(d); } catch {}
+    return null;
+  }
+  saveSettings(modeIdx: number, sizeIdx: number, diffIdx: number, colorIdx: number, muted: boolean) {
+    try { localStorage.setItem('neon-hex-settings', JSON.stringify({ mode: modeIdx, size: sizeIdx, diff: diffIdx, color: colorIdx, muted })); } catch {}
+  }
+
+  // Difficulty suggestion: returns suggested difficulty string or empty
+  getDifficultySuggestion(): string {
+    const s = this.stats;
+    if (s.winStreak >= 3 && this.difficulty === 'easy') return 'Try Medium difficulty!';
+    if (s.winStreak >= 3 && this.difficulty === 'medium') return 'Ready for Hard mode?';
+    if (s.winStreak >= 5 && this.difficulty === 'hard') return 'Unstoppable! Try 11x11!';
+    return '';
+  }
   getFormattedTime(seconds: number): string { const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60); return `${m}:${s.toString().padStart(2, '0')}`; }
 
   update(delta: number) {

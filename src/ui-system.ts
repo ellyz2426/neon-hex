@@ -116,6 +116,17 @@ export class UISystem extends createSystem({
   }
 
   init() {
+    // Load saved settings
+    const savedSettings = this.game?.loadSettings();
+    if (savedSettings) {
+      this.modeIdx = savedSettings.mode;
+      this.sizeIdx = savedSettings.size;
+      this.diffIdx = savedSettings.diff;
+      this.colorIdx = savedSettings.color;
+      if (savedSettings.muted && this.audio) this.audio.muted = true;
+      this.applyTheme();
+    }
+
     const wirePanel = (qName: string, key: PanelKey, cb: (doc: UIKitDocument) => void) => {
       (this.queries as any)[qName].subscribe('qualify', (entity: Entity) => {
         const doc = entity.getValue(PanelDocument, 'document') as UIKitDocument | undefined;
@@ -148,9 +159,9 @@ export class UISystem extends createSystem({
     });
 
     wirePanel('settingsP', 'settings', (doc) => {
-      this.btn(doc, 'btn-color-prev', () => { this.colorIdx = (this.colorIdx + this.colorKeys.length - 1) % this.colorKeys.length; this.updSettingsDisplay(); this.applyTheme(); });
-      this.btn(doc, 'btn-color-next', () => { this.colorIdx = (this.colorIdx + 1) % this.colorKeys.length; this.updSettingsDisplay(); this.applyTheme(); });
-      this.btn(doc, 'btn-sound', () => { this.audio.muted = !this.audio.muted; this.updSettingsDisplay(); });
+      this.btn(doc, 'btn-color-prev', () => { this.colorIdx = (this.colorIdx + this.colorKeys.length - 1) % this.colorKeys.length; this.updSettingsDisplay(); this.applyTheme(); this.game.saveSettings(this.modeIdx, this.sizeIdx, this.diffIdx, this.colorIdx, this.audio.muted); });
+      this.btn(doc, 'btn-color-next', () => { this.colorIdx = (this.colorIdx + 1) % this.colorKeys.length; this.updSettingsDisplay(); this.applyTheme(); this.game.saveSettings(this.modeIdx, this.sizeIdx, this.diffIdx, this.colorIdx, this.audio.muted); });
+      this.btn(doc, 'btn-sound', () => { this.audio.muted = !this.audio.muted; this.updSettingsDisplay(); this.game.saveSettings(this.modeIdx, this.sizeIdx, this.diffIdx, this.colorIdx, this.audio.muted); });
       this.btn(doc, 'btn-back', () => this.showPanel('menu'));
       this.updSettingsDisplay();
     });
@@ -232,6 +243,8 @@ export class UISystem extends createSystem({
     this.audio.startAmbient();
     this.showPanel('hud');
     this.updHud();
+    // Persist settings
+    this.game.saveSettings(this.modeIdx, this.sizeIdx, this.diffIdx, this.colorIdx, this.audio.muted);
   }
 
   private onGameStateChange() {
@@ -316,6 +329,9 @@ export class UISystem extends createSystem({
     } else {
       this.txt('results', 'txt-achievement', '');
     }
+    // Difficulty suggestion
+    const suggestion = g.getDifficultySuggestion();
+    this.txt('results', 'txt-suggest', suggestion);
     this.showPanel('results');
   }
 
@@ -346,14 +362,53 @@ export class UISystem extends createSystem({
 
   private updStatsPanel() {
     const s = this.game.stats;
-    this.txt('stats', 'txt-played', `Games Played: ${s.gamesPlayed}`);
-    this.txt('stats', 'txt-wins', `Wins: ${s.wins}`);
-    this.txt('stats', 'txt-losses', `Losses: ${s.losses}`);
-    this.txt('stats', 'txt-streak', `Win Streak: ${s.winStreak} (Best: ${s.bestStreak})`);
-    this.txt('stats', 'txt-moves', `Total Moves: ${s.totalMoves}`);
+    this.txt('stats', 'txt-played-val', `${s.gamesPlayed}`);
+    this.txt('stats', 'txt-wins-val', `${s.wins}`);
+    this.txt('stats', 'txt-losses-val', `${s.losses}`);
+    this.txt('stats', 'txt-streak-val', `${s.winStreak}`);
+    this.txt('stats', 'txt-best-streak', `Best: ${s.bestStreak}`);
     this.txt('stats', 'txt-fastest', `Fastest Win: ${s.fastestWin > 0 ? this.game.getFormattedTime(s.fastestWin) : '--'}`);
     const achCount = this.game.unlockedAchievements.size;
     this.txt('stats', 'txt-achievements', `Achievements: ${achCount} / ${ACHIEVEMENTS.length}`);
+
+    // Per-difficulty win rates
+    for (const diff of ['easy', 'medium', 'hard']) {
+      const key = diff === 'medium' ? 'txt-med-rate' : `txt-${diff}-rate`;
+      const d = s.byDifficulty[diff];
+      if (d && d.played > 0) {
+        const rate = Math.round((d.won / d.played) * 100);
+        this.txt('stats', key, `${rate}% (${d.won}/${d.played})`);
+      } else {
+        this.txt('stats', key, '--');
+      }
+    }
+
+    // Per-size win rates
+    for (const size of [7, 9, 11]) {
+      const sk = `${size}x${size}`;
+      const key = `txt-${sk}-rate`;
+      const d = s.bySize[sk];
+      if (d && d.played > 0) {
+        const rate = Math.round((d.won / d.played) * 100);
+        this.txt('stats', key, `${rate}% (${d.won}/${d.played})`);
+      } else {
+        this.txt('stats', key, '--');
+      }
+    }
+
+    // Game history (last 5)
+    const hist = this.game.gameHistory;
+    for (let i = 0; i < 5; i++) {
+      const idx = hist.length - 1 - i;
+      if (idx >= 0) {
+        const h = hist[idx];
+        const result = h.won ? 'W' : 'L';
+        const time = this.game.getFormattedTime(h.time);
+        this.txt('stats', `txt-hist-${i + 1}`, `${result} | ${h.diff} ${h.size}x${h.size} | ${time} | ${h.moves} moves`);
+      } else {
+        this.txt('stats', `txt-hist-${i + 1}`, '--');
+      }
+    }
   }
 
   update(delta: number) {
