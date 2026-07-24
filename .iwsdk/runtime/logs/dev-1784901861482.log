@@ -12,3 +12,27 @@
 🖥️  IWSDK: Using SwiftShader (software rendering) — no GPU detected
 2:06:12 PM [vite] (client) page reload src/ui-system.ts
 2:06:21 PM [vite] (client) page reload src/ui-system.ts
+2:09:15 PM [vite] (client) page reload src/game-system.ts
+2:09:22 PM [vite] (client) page reload src/game-system.ts
+2:09:36 PM [vite] (client) page reload src/game-system.ts
+2:09:50 PM [vite] (client) page reload src/game-system.ts
+2:09:59 PM [vite] (client) page reload src/game-system.ts
+2:10:33 PM [vite] (client) page reload src/effects-system.ts
+2:10:43 PM [vite] (client) page reload src/effects-system.ts
+2:10:51 PM [vite] (client) page reload src/effects-system.ts
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+

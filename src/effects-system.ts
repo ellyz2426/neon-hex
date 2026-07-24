@@ -23,8 +23,8 @@ export class EffectsSystem extends createSystem({}) {
   // Starfield
   private stars: Points | null = null;
   private starSpeeds: Float32Array | null = null;
-  // Connection lines
-  private connectionLines: Line[] = [];
+  // Connection bars between same-color stones
+  private connectionLines: Mesh[] = [];
   private connectionGroup!: Group;
   // Threat path overlay
   private threatGroup!: Group;
@@ -124,17 +124,23 @@ export class EffectsSystem extends createSystem({}) {
           const nq = q + dq, nr = r + dr;
           if (nq >= 0 && nq < boardSize && nr >= 0 && nr < boardSize && board[nr][nq] === owner) {
             const [x2, y2, z2] = hexToWorld(nq, nr);
-            const geo = new BufferGeometry();
-            const pts = new Float32Array([x1, y1 + 0.08, z1, x2, y2 + 0.08, z2]);
-            geo.setAttribute('position', new Float32BufferAttribute(pts, 3));
-            const mat = new LineBasicMaterial({
+            // Use a thin box instead of a line for better visibility
+            const dx = x2 - x1, dz = z2 - z1;
+            const len = Math.sqrt(dx * dx + dz * dz);
+            const angle = Math.atan2(dx, dz);
+            const barGeo = new BoxGeometry(0.02, 0.01, len, 1, 1, 1);
+            const barMat = new MeshStandardMaterial({
               color: new Color(color),
+              emissive: new Color(color),
+              emissiveIntensity: 0.6,
               transparent: true,
-              opacity: 0.35,
+              opacity: 0.4,
             });
-            const line = new Line(geo, mat);
-            this.connectionGroup.add(line);
-            this.connectionLines.push(line);
+            const bar = new Mesh(barGeo, barMat);
+            bar.position.set((x1 + x2) / 2, 0.09, (z1 + z2) / 2);
+            bar.rotation.y = angle;
+            this.connectionGroup.add(bar);
+            this.connectionLines.push(bar as any);
           }
         }
       }
@@ -355,10 +361,11 @@ export class EffectsSystem extends createSystem({}) {
       m.scale.setScalar(1.0 + Math.sin(t * 2 + i * 0.3) * 0.1);
     }
 
-    // Animate connection line opacity pulse
+    // Animate connection bar opacity pulse
     for (let i = 0; i < this.connectionLines.length; i++) {
-      const line = this.connectionLines[i];
-      (line.material as LineBasicMaterial).opacity = 0.25 + Math.sin(t * 1.5 + i * 0.7) * 0.1;
+      const bar = this.connectionLines[i];
+      (bar.material as MeshStandardMaterial).opacity = 0.3 + Math.sin(t * 1.5 + i * 0.7) * 0.12;
+      (bar.material as MeshStandardMaterial).emissiveIntensity = 0.4 + Math.sin(t * 2 + i * 0.5) * 0.3;
     }
 
     // Animate threat path dots and lines

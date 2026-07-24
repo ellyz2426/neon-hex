@@ -596,6 +596,39 @@ export class GameSystem extends createSystem({
     this.ghostMesh.position.y = -50;
   }
 
+  // Adjacent cell glow: empty cells next to placed stones get a faint glow
+  updateAdjacentGlow() {
+    const N = this.boardSize;
+    const colors = COLOR_SCHEMES[this.colorScheme];
+    for (let r = 0; r < N; r++) {
+      for (let q = 0; q < N; q++) {
+        const cell = this.cells[r]?.[q];
+        if (!cell || cell.owner !== 0) continue;
+        // Check if any neighbor has a stone
+        let nearP1 = false, nearP2 = false;
+        for (const [dq, dr] of HEX_DIRS) {
+          const nq = q + dq, nr = r + dr;
+          if (nq >= 0 && nq < N && nr >= 0 && nr < N) {
+            if (this.board[nr][nq] === 1) nearP1 = true;
+            if (this.board[nr][nq] === 2) nearP2 = true;
+          }
+        }
+        if (nearP1 || nearP2) {
+          const glowColor = nearP1 && nearP2 ? '#444466' : nearP1 ? colors.p1 : colors.p2;
+          (cell.mesh.material as MeshStandardMaterial).emissive.set(glowColor);
+          (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.06;
+          (cell.edges.material as LineBasicMaterial).color.set(glowColor);
+          (cell.edges.material as LineBasicMaterial).opacity = 0.55;
+        } else if (!cell.hovered) {
+          (cell.mesh.material as MeshStandardMaterial).emissive.set('#050510');
+          (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.3;
+          (cell.edges.material as LineBasicMaterial).color.set('#224466');
+          (cell.edges.material as LineBasicMaterial).opacity = 0.5;
+        }
+      }
+    }
+  }
+
   makeMove(q: number, r: number): boolean {
     if (this.isGameOver || q < 0 || q >= this.boardSize || r < 0 || r >= this.boardSize) return false;
     if (this.board[r][q] !== 0 || this.isAIThinking) return false;
@@ -616,6 +649,7 @@ export class GameSystem extends createSystem({
     this.hideGhost();
     this.onConnectionsChanged?.();
     this.onThreatPathChanged?.();
+    this.updateAdjacentGlow();
 
     if (this.moveHistory.length === 1) {
       const center = Math.floor(this.boardSize / 2);
@@ -701,7 +735,14 @@ export class GameSystem extends createSystem({
       this.board[move.r][move.q] = 0;
       this.cells[move.r][move.q].owner = 0;
       const cell = this.cells[move.r][move.q];
-      if (cell.stoneMesh) { cell.group.remove(cell.stoneMesh); cell.stoneMesh = null; }
+      if (cell.stoneMesh) {
+        // Shrink-down animation before removal
+        (cell.stoneMesh as any)._undoAnim = true;
+        (cell.stoneMesh as any)._undoT = 0;
+        (cell.stoneMesh as any)._undoCallback = () => {
+          if (cell.stoneMesh) { cell.group.remove(cell.stoneMesh); cell.stoneMesh = null; }
+        };
+      }
       (cell.mesh.material as MeshStandardMaterial).emissive.set('#050510');
       (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.3;
       (cell.edges.material as LineBasicMaterial).color.set('#224466');
@@ -713,6 +754,9 @@ export class GameSystem extends createSystem({
     this.moveCount = Math.max(0, this.moveCount - undoCount);
     this.updateCursorPosition();
     this.onPlaySound?.('undo');
+    this.onConnectionsChanged?.();
+    this.onThreatPathChanged?.();
+    this.updateAdjacentGlow();
     this.onStateChange?.();
     return true;
   }
@@ -1290,7 +1334,7 @@ export class GameSystem extends createSystem({
   getFormattedTime(seconds: number): string { const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60); return `${m}:${s.toString().padStart(2, '0')}`; }
 
   update(delta: number) {
-    // Animate stone scale-up
+    // Animate stone scale-up and undo shrink-down
     for (let r = 0; r < this.boardSize; r++) {
       for (let q = 0; q < this.boardSize; q++) {
         const cell = this.cells[r]?.[q];
@@ -1303,6 +1347,19 @@ export class GameSystem extends createSystem({
             // Elastic ease-out
             const p = 1 - Math.pow(1 - t, 3) * Math.cos(t * Math.PI * 0.5);
             cell.stoneMesh.scale.set(p, p, p);
+          }
+        }
+        // Undo shrink animation
+        if (cell?.stoneMesh && (cell.stoneMesh as any)._undoAnim) {
+          const ut = ((cell.stoneMesh as any)._undoT += delta * 8);
+          if (ut >= 1) {
+            (cell.stoneMesh as any)._undoAnim = false;
+            const cb = (cell.stoneMesh as any)._undoCallback;
+            if (cb) cb();
+          } else {
+            const s = 1 - ut;
+            cell.stoneMesh.scale.set(s, s, s);
+            (cell.stoneMesh.material as MeshStandardMaterial).opacity = 1 - ut;
           }
         }
       }
@@ -1401,6 +1458,7 @@ export class GameSystem extends createSystem({
           this.onPlaySound?.('place');
           this.onConnectionsChanged?.();
           this.onThreatPathChanged?.();
+          this.updateAdjacentGlow();
           const winPath = this.checkWin(2);
           if (winPath) {
             this.isGameOver = true; this.winner = 2;
