@@ -14,6 +14,7 @@ import {
   Pressed,
   InputComponent,
   SphereGeometry,
+  TorusGeometry,
 } from '@iwsdk/core';
 
 // === Types ===
@@ -133,6 +134,16 @@ export class GameSystem extends createSystem({
   private winRevealIdx = 0;
   private winRevealTimer = 0;
   private winRevealing = false;
+
+  // Last move indicator
+  private lastMoveMesh: Mesh | null = null;
+  private lastMoveQ = -1;
+  private lastMoveR = -1;
+
+  // Board rotation
+  private boardRotY = 0;
+  private targetRotY = 0;
+  private rotDebounce = 0;
 
   // Callbacks
   onStateChange: (() => void) | null = null;
@@ -254,6 +265,24 @@ export class GameSystem extends createSystem({
     this.cursorMesh.rotation.y = Math.PI / 6;
     this.boardGroup.add(this.cursorMesh);
 
+    // Last move indicator ring
+    if (this.lastMoveMesh) {
+      this.boardGroup.remove(this.lastMoveMesh);
+    }
+    const ringGeo = new TorusGeometry(this.hexSize * 0.72, 0.012, 8, 24);
+    const ringMat = new MeshStandardMaterial({
+      color: new Color('#ffffff'),
+      emissive: new Color('#ffffff'),
+      emissiveIntensity: 1.0,
+      transparent: true,
+      opacity: 0.0,
+    });
+    this.lastMoveMesh = new Mesh(ringGeo, ringMat);
+    this.lastMoveMesh.rotation.x = -Math.PI / 2;
+    this.boardGroup.add(this.lastMoveMesh);
+    this.lastMoveQ = -1;
+    this.lastMoveR = -1;
+
     this.cursorQ = Math.floor(N / 2);
     this.cursorR = Math.floor(N / 2);
     this.updateCursorPosition();
@@ -344,6 +373,15 @@ export class GameSystem extends createSystem({
     (this.cursorMesh.material as MeshStandardMaterial).emissive.set(c);
   }
 
+  updateLastMoveIndicator(color: string) {
+    if (!this.lastMoveMesh || this.lastMoveQ < 0 || this.lastMoveR < 0) return;
+    const [x, , z] = this.hexToWorld(this.lastMoveQ, this.lastMoveR);
+    this.lastMoveMesh.position.set(x, 0.14, z);
+    (this.lastMoveMesh.material as MeshStandardMaterial).color.set(color);
+    (this.lastMoveMesh.material as MeshStandardMaterial).emissive.set(color);
+    (this.lastMoveMesh.material as MeshStandardMaterial).opacity = 0.9;
+  }
+
   startGame(mode: GameMode, size: number, diff: Difficulty) {
     this.gameMode = mode;
     this.boardSize = size;
@@ -365,6 +403,8 @@ export class GameSystem extends createSystem({
     this.winRevealing = false;
     this.winPathCells = [];
     this.winRevealIdx = 0;
+    this.targetRotY = 0;
+    this.boardRotY = 0;
     this.createBoard();
     if (mode === 'challenge') this.placeChallengeStonesForAI();
     this.onStateChange?.();
@@ -425,6 +465,11 @@ export class GameSystem extends createSystem({
     // Fire placement effect
     const worldPos = this.boardGroup.localToWorld(cell.group.position.clone());
     this.onPlaceEffect?.(worldPos.x, worldPos.y, worldPos.z, c);
+
+    // Update last move indicator
+    this.lastMoveQ = q;
+    this.lastMoveR = r;
+    this.updateLastMoveIndicator(c);
   }
 
   private setHover(q: number, r: number) {
@@ -617,12 +662,81 @@ export class GameSystem extends createSystem({
         score += this.evalPath(q, r, 1) * 4; // blocking value
         // Check if this move connects two groups
         score += this.evalGroupConnection(q, r, 2) * 10;
+        // Shortest-path heuristic: how much does this move shorten AI's path?
+        const pathBefore = this.shortestPathCost(2);
+        this.board[r][q] = 2;
+        const pathAfter = this.shortestPathCost(2);
+        this.board[r][q] = 0;
+        score += (pathBefore - pathAfter) * 15;
+        // How much does it lengthen opponent's path?
+        const oppBefore = this.shortestPathCost(1);
+        this.board[r][q] = 2; // placing AI stone blocks opponent
+        const oppAfter = this.shortestPathCost(1);
+        this.board[r][q] = 0;
+        score += (oppAfter - oppBefore) * 10;
       }
       score += Math.random() * 2;
       return { q, r, score };
     });
     scores.sort((a, b) => b.score - a.score);
     return [scores[0].q, scores[0].r];
+  }
+
+  // Dijkstra-based shortest path cost for a player
+  // Lower cost = closer to winning. Empty cells cost 1, own cells cost 0, opponent cells cost Infinity
+  private shortestPathCost(player: Player): number {
+    const N = this.boardSize;
+    const INF = 9999;
+    // For player 1: left-to-right (q=0 to q=N-1)
+    // For player 2: top-to-bottom (r=0 to r=N-1)
+    const dist: number[][] = [];
+    for (let r = 0; r < N; r++) { dist[r] = []; for (let q = 0; q < N; q++) dist[r][q] = INF; }
+
+    // Priority queue (simple sorted array for small boards)
+    const pq: { q: number; r: number; cost: number }[] = [];
+
+    // Initialize starting edge
+    for (let i = 0; i < N; i++) {
+      const q = player === 1 ? 0 : i;
+      const r = player === 1 ? i : 0;
+      const opp = player === 1 ? 2 : 1;
+      if (this.board[r][q] === opp) continue;
+      const cost = this.board[r][q] === player ? 0 : 1;
+      if (cost < dist[r][q]) {
+        dist[r][q] = cost;
+        pq.push({ q, r, cost });
+      }
+    }
+
+    pq.sort((a, b) => a.cost - b.cost);
+
+    while (pq.length > 0) {
+      const { q, r, cost } = pq.shift()!;
+      if (cost > dist[r][q]) continue;
+
+      // Check if reached target edge
+      if ((player === 1 && q === N - 1) || (player === 2 && r === N - 1)) {
+        return cost;
+      }
+
+      for (const [dq, dr] of HEX_DIRS) {
+        const nq = q + dq, nr = r + dr;
+        if (nq < 0 || nq >= N || nr < 0 || nr >= N) continue;
+        const opp = player === 1 ? 2 : 1;
+        if (this.board[nr][nq] === opp) continue;
+        const edgeCost = this.board[nr][nq] === player ? 0 : 1;
+        const newCost = cost + edgeCost;
+        if (newCost < dist[nr][nq]) {
+          dist[nr][nq] = newCost;
+          // Insert into sorted pq
+          let idx = pq.length;
+          for (let i = 0; i < pq.length; i++) { if (pq[i].cost > newCost) { idx = i; break; } }
+          pq.splice(idx, 0, { q: nq, r: nr, cost: newCost });
+        }
+      }
+    }
+
+    return INF;
   }
 
   private findUrgentMove(empties: [number, number][]): [number, number] | null {
@@ -886,6 +1000,19 @@ export class GameSystem extends createSystem({
     if (this.boardGroup) {
       const t = Date.now() * 0.001;
       this.boardGroup.position.y = 0.85 + Math.sin(t * 0.5) * 0.015;
+
+      // Smooth board rotation
+      const rotDiff = this.targetRotY - this.boardRotY;
+      if (Math.abs(rotDiff) > 0.001) {
+        this.boardRotY += rotDiff * Math.min(1, delta * 8);
+        this.boardGroup.rotation.y = this.boardRotY;
+      }
+    }
+
+    // Last move indicator pulse
+    if (this.lastMoveMesh && this.lastMoveQ >= 0) {
+      const t = Date.now() * 0.001;
+      (this.lastMoveMesh.material as MeshStandardMaterial).opacity = 0.5 + Math.sin(t * 3) * 0.3;
     }
 
     // AI timer
@@ -969,6 +1096,7 @@ export class GameSystem extends createSystem({
     // Keyboard input
     if (this.screenState === 'playing' && !this.isGameOver) {
       this.kdb -= delta;
+      this.rotDebounce -= delta;
       const kb = this.input.keyboard;
       if (this.kdb <= 0) {
         let moved = false;
@@ -979,6 +1107,12 @@ export class GameSystem extends createSystem({
         if (moved) this.kdb = 0.12;
         if (kb.getKeyDown('Space') || kb.getKeyDown('Enter')) { this.placeCursorStone(); this.kdb = 0.2; }
         if (kb.getKeyDown('KeyZ')) { this.undoMove(); this.kdb = 0.2; }
+      }
+      // Board rotation (Q/E) - no debounce conflict with movement
+      if (this.rotDebounce <= 0) {
+        if (kb.getKeyDown('KeyQ')) { this.targetRotY += Math.PI / 6; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
+        else if (kb.getKeyDown('KeyE')) { this.targetRotY -= Math.PI / 6; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
+        else if (kb.getKeyDown('KeyR')) { this.targetRotY = 0; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
       }
     }
 
@@ -994,6 +1128,14 @@ export class GameSystem extends createSystem({
         else if (stk.x < -0.5) { this.moveCursor(-1, 0); this.kdb = 0.15; }
         else if (stk.y < -0.5) { this.moveCursor(0, 1); this.kdb = 0.15; }
         else if (stk.y > 0.5) { this.moveCursor(0, -1); this.kdb = 0.15; }
+      }
+      // Left thumbstick for board rotation in XR
+      if (lp) {
+        const lstk = lp.getAxesValues(InputComponent.Thumbstick);
+        if (lstk && this.rotDebounce <= 0) {
+          if (lstk.x > 0.5) { this.targetRotY -= Math.PI / 6; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
+          else if (lstk.x < -0.5) { this.targetRotY += Math.PI / 6; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
+        }
       }
     }
   }

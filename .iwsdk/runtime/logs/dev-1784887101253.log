@@ -1,0 +1,41 @@
+
+> neon-hex@1.0.0 dev:runtime
+> vite
+
+🚀 Generating initial UIKitML files for dev server...
+👁️  UIKitML file watcher started - monitoring for changes...
+
+  VITE v7.3.6  ready in 1973 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: http://198.19.0.2:5173/
+🖥️  IWSDK: Using SwiftShader (software rendering) — no GPU detected
+10:00:10 AM [vite] (client) page reload src/game-system.ts
+10:00:17 AM [vite] (client) page reload src/game-system.ts
+10:00:28 AM [vite] (client) page reload src/game-system.ts
+10:00:35 AM [vite] (client) page reload src/game-system.ts
+10:00:45 AM [vite] (client) page reload src/game-system.ts
+10:00:54 AM [vite] (client) page reload src/game-system.ts
+10:01:10 AM [vite] (client) page reload src/game-system.ts
+10:01:42 AM [vite] (client) page reload src/game-system.ts
+10:02:00 AM [vite] (client) page reload src/effects-system.ts
+📝 UIKitML file change: ui/tutorial.uikitml
+✅ UIKitML file recompiled: tutorial.uikitml
+10:02:39 AM [vite] (client) page reload src/game-system.ts
+10:02:47 AM [vite] (client) page reload src/game-system.ts
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+
+
+🥽 IWSDK Dev Summary (Development):
+  - Device: metaQuest3
+  - Runtime injected: 1120.1KB
+  - Activation mode: localhost
+  - AI: agent mode (WebSocket at /__iwer_mcp)
+  - Note: Runtime only activates on localhost/local networks
+

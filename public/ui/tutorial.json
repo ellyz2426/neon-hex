@@ -73,7 +73,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "In Classic and Speed modes, after your first move, the AI may choose to swap — taking your stone as its own. This balances first-move advantage."
+          "In Classic and Speed modes, after your first move, the AI may choose to swap -- taking your stone as its own. This balances first-move advantage."
         ],
         "properties": {
           "class": "text"
@@ -95,7 +95,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Keyboard: Arrow keys to move cursor, Space/Enter to place, Z to undo (Zen mode), Esc to pause."
+          "Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view."
         ],
         "properties": {
           "class": "text"
@@ -106,7 +106,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "VR: Thumbstick to navigate, Trigger/A to place, B to pause, Y to undo."
+          "VR: Thumbstick navigate, Trigger/A place, B pause, Y undo."
         ],
         "properties": {
           "class": "text"
@@ -117,7 +117,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Strategy Tips"
+          "Strategy"
         ],
         "properties": {
           "class": "section"
@@ -128,7 +128,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Control the center for the strongest position"
+          "- Control the center for strongest position"
         ],
         "properties": {
           "class": "text"
@@ -139,7 +139,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Build bridges: two stones connected by two shared empty neighbors form an unblockable virtual connection"
+          "- Build bridges: two stones with two shared empty neighbors form an unblockable connection"
         ],
         "properties": {
           "class": "text"
@@ -150,12 +150,23 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Watch for ladder patterns that force your opponent into a losing sequence"
+          "- Watch for ladder patterns that force losing sequences"
         ],
         "properties": {
           "class": "text"
         },
         "dataUid": "uid-15"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- A white ring marks the last move played"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-16"
       },
       {
         "sourceTag": "text",
@@ -167,7 +178,7 @@
           "name": "btn-back",
           "class": "back-btn"
         },
-        "dataUid": "uid-16"
+        "dataUid": "uid-17"
       }
     ],
     "properties": {},
@@ -224,7 +235,7 @@
         "column": 0
       },
       "end": {
-        "line": 23,
+        "line": 24,
         "column": 8
       }
     },
@@ -345,7 +356,7 @@
       },
       "end": {
         "line": 14,
-        "column": 172
+        "column": 173
       }
     },
     "uid-9": {
@@ -365,7 +376,7 @@
       },
       "end": {
         "line": 16,
-        "column": 122
+        "column": 133
       }
     },
     "uid-11": {
@@ -375,7 +386,7 @@
       },
       "end": {
         "line": 17,
-        "column": 98
+        "column": 86
       }
     },
     "uid-12": {
@@ -385,7 +396,7 @@
       },
       "end": {
         "line": 18,
-        "column": 44
+        "column": 39
       }
     },
     "uid-13": {
@@ -395,7 +406,7 @@
       },
       "end": {
         "line": 19,
-        "column": 75
+        "column": 71
       }
     },
     "uid-14": {
@@ -405,7 +416,7 @@
       },
       "end": {
         "line": 20,
-        "column": 134
+        "column": 118
       }
     },
     "uid-15": {
@@ -415,7 +426,7 @@
       },
       "end": {
         "line": 21,
-        "column": 103
+        "column": 83
       }
     },
     "uid-16": {
@@ -425,6 +436,16 @@
       },
       "end": {
         "line": 22,
+        "column": 69
+      }
+    },
+    "uid-17": {
+      "start": {
+        "line": 23,
+        "column": 2
+      },
+      "end": {
+        "line": 23,
         "column": 52
       }
     }

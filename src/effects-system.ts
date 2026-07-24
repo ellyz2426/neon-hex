@@ -96,6 +96,37 @@ export class EffectsSystem extends createSystem({}) {
       boardGroup.add(glow);
       this.winGlowMeshes.push(glow);
     }
+
+    // Confetti burst celebration
+    this.spawnConfetti(boardGroup.position.x, boardGroup.position.y + 0.5, boardGroup.position.z, color);
+  }
+
+  spawnConfetti(x: number, y: number, z: number, baseColor: string) {
+    const geo = new SphereGeometry(0.015, 4, 4);
+    const colors = [baseColor, '#ffffff', '#ffcc00', '#ff66ff', '#66ffcc'];
+    for (let i = 0; i < 40; i++) {
+      const c = colors[Math.floor(Math.random() * colors.length)];
+      const mat = new MeshStandardMaterial({
+        color: new Color(c),
+        emissive: new Color(c),
+        emissiveIntensity: 0.8,
+        transparent: true,
+        opacity: 1.0,
+      });
+      const p = new Mesh(geo, mat);
+      p.position.set(x + (Math.random() - 0.5) * 0.5, y, z + (Math.random() - 0.5) * 0.5);
+      this.world.scene.add(p);
+      const angle = Math.random() * Math.PI * 2;
+      const upAngle = Math.random() * Math.PI * 0.4 + Math.PI * 0.1;
+      const speed = 1.5 + Math.random() * 2.5;
+      this.particles.push({
+        mesh: p,
+        vx: Math.cos(angle) * Math.sin(upAngle) * speed * 0.5,
+        vy: Math.cos(upAngle) * speed,
+        vz: Math.sin(angle) * Math.sin(upAngle) * speed * 0.5,
+        life: 1.5 + Math.random() * 0.5,
+      });
+    }
   }
 
   clearWinGlow() {

@@ -12,13 +12,14 @@
   <text class="section">Rules</text>
   <text class="text">Take turns placing one stone on any empty hex. First to connect their sides wins. No draws are possible in Hex!</text>
   <text class="section">Swap Rule</text>
-  <text class="text">In Classic and Speed modes, after your first move, the AI may choose to swap — taking your stone as its own. This balances first-move advantage.</text>
+  <text class="text">In Classic and Speed modes, after your first move, the AI may choose to swap -- taking your stone as its own. This balances first-move advantage.</text>
   <text class="section">Controls</text>
-  <text class="text">Keyboard: Arrow keys to move cursor, Space/Enter to place, Z to undo (Zen mode), Esc to pause.</text>
-  <text class="text">VR: Thumbstick to navigate, Trigger/A to place, B to pause, Y to undo.</text>
-  <text class="section">Strategy Tips</text>
-  <text class="text">- Control the center for the strongest position</text>
-  <text class="text">- Build bridges: two stones connected by two shared empty neighbors form an unblockable virtual connection</text>
-  <text class="text">- Watch for ladder patterns that force your opponent into a losing sequence</text>
+  <text class="text">Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view.</text>
+  <text class="text">VR: Thumbstick navigate, Trigger/A place, B pause, Y undo.</text>
+  <text class="section">Strategy</text>
+  <text class="text">- Control the center for strongest position</text>
+  <text class="text">- Build bridges: two stones with two shared empty neighbors form an unblockable connection</text>
+  <text class="text">- Watch for ladder patterns that force losing sequences</text>
+  <text class="text">- A white ring marks the last move played</text>
   <text name="btn-back" class="back-btn">Back</text>
 </panel>
