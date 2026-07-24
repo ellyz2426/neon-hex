@@ -75,6 +75,21 @@ export class UISystem extends createSystem({
     this.game.onPlaceEffect = (x, y, z, color) => this.effects.spawnBurst(x, y, z, color);
     this.game.onCameraAdjust = r.onCameraAdjust ?? null;
     this.game.onConnectionsChanged = () => this.updateConnections();
+    this.game.onThreatPathChanged = () => this.updateThreatPaths();
+  }
+
+  private updateThreatPaths() {
+    const g = this.game;
+    if (g.isGameOver || g.moveHistory.length === 0) return;
+    const colors = COLOR_SCHEMES[g.colorScheme];
+    const { p1Path, p2Path } = g.getThreatPaths();
+    this.effects.updateThreatPaths(
+      p1Path, p2Path,
+      g.board,
+      (q, r) => g.hexToWorld(q, r),
+      g.getBoardGroup(),
+      colors
+    );
   }
 
   private updateConnections() {
@@ -258,16 +273,49 @@ export class UISystem extends createSystem({
 
   private showResults() {
     const g = this.game;
+    const winMessages = ['YOU WIN!', 'VICTORY!', 'WELL PLAYED!', 'BRILLIANT!'];
+    const loseMessages = ['AI WINS!', 'DEFEATED!', 'TRY AGAIN!'];
     if (g.winner === 1) {
-      this.txt('results', 'txt-result', 'YOU WIN!');
+      this.txt('results', 'txt-result', winMessages[Math.floor(Math.random() * winMessages.length)]);
+      const isNewBest = g.stats.fastestWin === g.gameElapsed;
+      this.txt('results', 'txt-subtitle', isNewBest ? 'New fastest win!' : `${g.moveHistory.filter(m => m.player === 1).length} moves to connect`);
     } else if (g.winner === 2) {
-      this.txt('results', 'txt-result', g.gameMode === 'twoplayer' ? 'PLAYER 2 WINS!' : 'AI WINS!');
+      if (g.gameMode === 'twoplayer') {
+        this.txt('results', 'txt-result', 'PLAYER 2 WINS!');
+        this.txt('results', 'txt-subtitle', '');
+      } else {
+        this.txt('results', 'txt-result', loseMessages[Math.floor(Math.random() * loseMessages.length)]);
+        this.txt('results', 'txt-subtitle', 'The AI found a path');
+      }
     } else {
       this.txt('results', 'txt-result', 'GAME OVER');
+      this.txt('results', 'txt-subtitle', '');
     }
-    this.txt('results', 'txt-time', `Time: ${g.getFormattedTime(g.gameElapsed)}`);
-    this.txt('results', 'txt-total-moves', `Moves: ${g.moveCount}`);
+    this.txt('results', 'txt-time', g.getFormattedTime(g.gameElapsed));
+    this.txt('results', 'txt-total-moves', `${g.moveCount}`);
+    // Average time per move
+    const avgMove = g.moveCount > 0 ? g.gameElapsed / g.moveCount : 0;
+    this.txt('results', 'txt-avg-move', avgMove < 60 ? `${avgMove.toFixed(1)}s` : g.getFormattedTime(avgMove));
     this.txt('results', 'txt-difficulty', `${this.diffNames[this.diffIdx]} | ${g.boardSize}x${g.boardSize}`);
+    // Win rate
+    const s = g.stats;
+    if (s.gamesPlayed > 0) {
+      const rate = Math.round((s.wins / s.gamesPlayed) * 100);
+      this.txt('results', 'txt-winrate', `Win Rate: ${rate}% (${s.wins}/${s.gamesPlayed})`);
+    } else {
+      this.txt('results', 'txt-winrate', '');
+    }
+    // Show any pending achievement
+    if (g.pendingAchievement) {
+      const ach = ACHIEVEMENTS.find(a => a.id === g.pendingAchievement);
+      if (ach) {
+        this.txt('results', 'txt-achievement', `[*] ${ach.name}`);
+      } else {
+        this.txt('results', 'txt-achievement', '');
+      }
+    } else {
+      this.txt('results', 'txt-achievement', '');
+    }
     this.showPanel('results');
   }
 

@@ -154,8 +154,18 @@ export class GameSystem extends createSystem({
   onPlaceEffect: ((x: number, y: number, z: number, color: string) => void) | null = null;
   onCameraAdjust: ((size: number) => void) | null = null;
   onConnectionsChanged: (() => void) | null = null;
+  onThreatPathChanged: (() => void) | null = null;
   // Screen state (set by UI system)
   screenState: string = 'menu';
+
+  // Move number markers
+  private moveNumberMeshes: Mesh[] = [];
+  showMoveNumbers = true;
+
+  // Camera zoom
+  private zoomLevel = 1.0;
+  private targetZoom = 1.0;
+  private zoomDb = 0;
 
   // Ghost stone preview
   private ghostMesh: Mesh | null = null;
@@ -455,6 +465,7 @@ export class GameSystem extends createSystem({
     this.boardRotY = 0;
     this.timerWarningPlayed = false;
     this.timerCriticalPlayed = false;
+    this.clearMoveNumberMarkers();
     this.createBoard();
     if (mode === 'challenge') this.placeChallengeStonesForAI();
     this.onStateChange?.();
@@ -520,6 +531,9 @@ export class GameSystem extends createSystem({
     this.lastMoveQ = q;
     this.lastMoveR = r;
     this.updateLastMoveIndicator(c);
+
+    // Add move number marker
+    this.addMoveNumberMarker(q, r, this.moveHistory.length);
   }
 
   private setHover(q: number, r: number) {
@@ -596,6 +610,7 @@ export class GameSystem extends createSystem({
     this.onPlaySound?.('place');
     this.hideGhost();
     this.onConnectionsChanged?.();
+    this.onThreatPathChanged?.();
 
     if (this.moveHistory.length === 1) {
       const center = Math.floor(this.boardSize / 2);
@@ -712,6 +727,12 @@ export class GameSystem extends createSystem({
     if (empties.length === 0) return [0, 0];
     if (this.difficulty === 'easy') return empties[Math.floor(Math.random() * empties.length)];
 
+    // Opening book for hard/medium: on first AI move, prefer strong positions
+    if (this.difficulty === 'hard' && this.moveHistory.filter(m => m.player === 2).length === 0) {
+      const opening = this.getOpeningMove(empties);
+      if (opening) return opening;
+    }
+
     // Check for immediate blocking/winning moves first
     const urgentBlock = this.findUrgentMove(empties);
     if (urgentBlock) return urgentBlock;
@@ -826,6 +847,32 @@ export class GameSystem extends createSystem({
     return INF;
   }
 
+  // AI opening book — strong known Hex opening positions
+  private getOpeningMove(empties: [number, number][]): [number, number] | null {
+    const N = this.boardSize;
+    const center = Math.floor(N / 2);
+    // P2 wants to connect top-to-bottom (rows). Strong openings:
+    // 1. Center cell if available (strongest first move)
+    // 2. One-off-center along the main diagonal
+    // 3. Acute corner approach (near corners but not on edge)
+    const candidates: [number, number][] = [
+      [center, center],
+      [center - 1, center],
+      [center + 1, center],
+      [center, center - 1],
+      [center, center + 1],
+      [center - 1, center + 1],
+      [center + 1, center - 1],
+    ];
+    // Filter to available cells
+    for (const [q, r] of candidates) {
+      if (q >= 0 && q < N && r >= 0 && r < N && this.board[r][q] === 0) {
+        return [q, r];
+      }
+    }
+    return null;
+  }
+
   private findUrgentMove(empties: [number, number][]): [number, number] | null {
     if (this.difficulty === 'easy') return null;
     // Check if AI can win in one move
@@ -874,6 +921,120 @@ export class GameSystem extends createSystem({
       for (const [dq, dr] of HEX_DIRS) stack.push([cq + dq, cr + dr]);
     }
     return visited;
+  }
+
+  // Shortest-path threat overlay data: returns the cells on each player's current shortest path
+  getThreatPaths(): { p1Path: { q: number; r: number }[]; p2Path: { q: number; r: number }[] } {
+    return { p1Path: this.computeThreatPath(1), p2Path: this.computeThreatPath(2) };
+  }
+
+  private computeThreatPath(player: Player): { q: number; r: number }[] {
+    const N = this.boardSize;
+    const INF = 9999;
+    const dist: number[][] = [];
+    const prev: (string | null)[][] = [];
+    for (let r = 0; r < N; r++) {
+      dist[r] = [];
+      prev[r] = [];
+      for (let q = 0; q < N; q++) { dist[r][q] = INF; prev[r][q] = null; }
+    }
+
+    const pq: { q: number; r: number; cost: number }[] = [];
+    const opp: Player = player === 1 ? 2 : 1;
+
+    // Starting edge
+    for (let i = 0; i < N; i++) {
+      const q = player === 1 ? 0 : i;
+      const r = player === 1 ? i : 0;
+      if (this.board[r][q] === opp) continue;
+      const cost = this.board[r][q] === player ? 0 : 1;
+      if (cost < dist[r][q]) {
+        dist[r][q] = cost;
+        pq.push({ q, r, cost });
+      }
+    }
+
+    pq.sort((a, b) => a.cost - b.cost);
+
+    let endQ = -1, endR = -1;
+    while (pq.length > 0) {
+      const { q, r, cost } = pq.shift()!;
+      if (cost > dist[r][q]) continue;
+      if ((player === 1 && q === N - 1) || (player === 2 && r === N - 1)) {
+        endQ = q; endR = r;
+        break;
+      }
+      for (const [dq, dr] of HEX_DIRS) {
+        const nq = q + dq, nr = r + dr;
+        if (nq < 0 || nq >= N || nr < 0 || nr >= N) continue;
+        if (this.board[nr][nq] === opp) continue;
+        const edgeCost = this.board[nr][nq] === player ? 0 : 1;
+        const newCost = cost + edgeCost;
+        if (newCost < dist[nr][nq]) {
+          dist[nr][nq] = newCost;
+          prev[nr][nq] = `${q},${r}`;
+          let idx = pq.length;
+          for (let i = 0; i < pq.length; i++) { if (pq[i].cost > newCost) { idx = i; break; } }
+          pq.splice(idx, 0, { q: nq, r: nr, cost: newCost });
+        }
+      }
+    }
+
+    if (endQ < 0) return [];
+    const path: { q: number; r: number }[] = [];
+    let cur: string | null = `${endQ},${endR}`;
+    while (cur) {
+      const sp = cur.split(',');
+      const cq = parseInt(sp[0], 10);
+      const cr = parseInt(sp[1], 10);
+      path.push({ q: cq, r: cr });
+      cur = prev[cr][cq];
+    }
+    return path.reverse();
+  }
+
+  // Move number marker management
+  addMoveNumberMarker(q: number, r: number, moveNum: number) {
+    if (!this.showMoveNumbers) return;
+    const [x, , z] = this.hexToWorld(q, r);
+    // Create a small dot pattern representing the move number
+    // Use tiny spheres arranged in a pattern on top of the stone
+    const geo = new SphereGeometry(0.015, 4, 4);
+    const mat = new MeshStandardMaterial({
+      color: new Color('#ffffff'),
+      emissive: new Color('#ffffff'),
+      emissiveIntensity: 0.6,
+      transparent: true,
+      opacity: 0.9,
+    });
+
+    // Single center dot for odd numbers, ring arrangement for grouping
+    const positions = this.getMarkerPositions(moveNum);
+    for (const [dx, dz] of positions) {
+      const dot = new Mesh(geo, mat);
+      dot.position.set(x + dx, 0.14, z + dz);
+      this.boardGroup.add(dot);
+      this.moveNumberMeshes.push(dot);
+    }
+  }
+
+  private getMarkerPositions(num: number): [number, number][] {
+    // Simple dot-based encoding: 1 center dot, then add surrounding dots
+    const s = 0.025; // spacing
+    if (num <= 1) return [[0, 0]];
+    if (num === 2) return [[-s, 0], [s, 0]];
+    if (num === 3) return [[0, -s], [-s, s * 0.5], [s, s * 0.5]];
+    if (num === 4) return [[-s, -s], [s, -s], [-s, s], [s, s]];
+    if (num === 5) return [[0, 0], [-s, -s], [s, -s], [-s, s], [s, s]];
+    // For 6+, just show a center dot (keeps it clean at high counts)
+    return [[0, 0]];
+  }
+
+  clearMoveNumberMarkers() {
+    for (const m of this.moveNumberMeshes) {
+      m.parent?.remove(m);
+    }
+    this.moveNumberMeshes = [];
   }
 
   // Edge proximity glow: how close each player's connected group is to each edge
@@ -1193,6 +1354,7 @@ export class GameSystem extends createSystem({
           this.placeStoneVisual(q, r, 2);
           this.onPlaySound?.('place');
           this.onConnectionsChanged?.();
+          this.onThreatPathChanged?.();
           const winPath = this.checkWin(2);
           if (winPath) {
             this.isGameOver = true; this.winner = 2;
@@ -1227,6 +1389,27 @@ export class GameSystem extends createSystem({
     }
 
     if (!this.isGameOver && this.moveHistory.length > 0) this.gameElapsed = (Date.now() - this.gameStartTime) / 1000;
+
+    // Camera zoom (smooth lerp)
+    this.zoomDb -= delta;
+    if (Math.abs(this.zoomLevel - this.targetZoom) > 0.001) {
+      this.zoomLevel += (this.targetZoom - this.zoomLevel) * Math.min(1, delta * 8);
+      this.boardGroup.scale.setScalar(this.zoomLevel);
+    }
+
+    // Keyboard zoom (+ / -)
+    if (this.screenState === 'playing') {
+      const kb = this.input.keyboard;
+      if (this.zoomDb <= 0) {
+        if (kb.getKeyDown('Equal') || kb.getKeyDown('NumpadAdd')) {
+          this.targetZoom = Math.min(1.6, this.targetZoom + 0.1);
+          this.zoomDb = 0.15;
+        } else if (kb.getKeyDown('Minus') || kb.getKeyDown('NumpadSubtract')) {
+          this.targetZoom = Math.max(0.5, this.targetZoom - 0.1);
+          this.zoomDb = 0.15;
+        }
+      }
+    }
 
     // Cursor pulse
     if (this.cursorMesh && !this.isGameOver) {

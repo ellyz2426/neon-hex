@@ -26,6 +26,10 @@ export class EffectsSystem extends createSystem({}) {
   // Connection lines
   private connectionLines: Line[] = [];
   private connectionGroup!: Group;
+  // Threat path overlay
+  private threatGroup!: Group;
+  private threatLines: Line[] = [];
+  private threatDots: Mesh[] = [];
 
   init() {
     this.orbGroup = new Group();
@@ -34,6 +38,8 @@ export class EffectsSystem extends createSystem({}) {
     this.createStarfield();
     this.connectionGroup = new Group();
     this.world.scene.add(this.connectionGroup);
+    this.threatGroup = new Group();
+    this.world.scene.add(this.threatGroup);
   }
 
   // === Starfield background ===
@@ -136,6 +142,67 @@ export class EffectsSystem extends createSystem({}) {
   }
 
   setAccentColor(c: string) { this.accentColor = c; this.updateOrbColors(); }
+
+  // === Threat path overlay ===
+  updateThreatPaths(
+    p1Path: { q: number; r: number }[],
+    p2Path: { q: number; r: number }[],
+    board: number[][],
+    hexToWorld: (q: number, r: number) => [number, number, number],
+    boardGroup: Group,
+    colorScheme: { p1: string; p2: string }
+  ) {
+    // Clear old threat visuals
+    while (this.threatGroup.children.length > 0) {
+      this.threatGroup.remove(this.threatGroup.children[0]);
+    }
+    this.threatLines = [];
+    this.threatDots = [];
+
+    this.threatGroup.position.copy(boardGroup.position);
+    this.threatGroup.rotation.copy(boardGroup.rotation);
+    this.threatGroup.scale.copy(boardGroup.scale);
+
+    const renderPath = (path: { q: number; r: number }[], color: string, owner: number) => {
+      for (let i = 0; i < path.length - 1; i++) {
+        const [x1, y1, z1] = hexToWorld(path[i].q, path[i].r);
+        const [x2, y2, z2] = hexToWorld(path[i + 1].q, path[i + 1].r);
+        const geo = new BufferGeometry();
+        const pts = new Float32Array([x1, y1 + 0.05, z1, x2, y2 + 0.05, z2]);
+        geo.setAttribute('position', new Float32BufferAttribute(pts, 3));
+        const mat = new LineBasicMaterial({
+          color: new Color(color),
+          transparent: true,
+          opacity: 0.12,
+        });
+        const line = new Line(geo, mat);
+        this.threatGroup.add(line);
+        this.threatLines.push(line);
+      }
+
+      // Show dots on empty cells in the path (potential moves)
+      const dotGeo = new SphereGeometry(0.035, 6, 6);
+      for (const cell of path) {
+        if (board[cell.r][cell.q] === 0) {
+          const [x, , z] = hexToWorld(cell.q, cell.r);
+          const dotMat = new MeshStandardMaterial({
+            color: new Color(color),
+            emissive: new Color(color),
+            emissiveIntensity: 0.4,
+            transparent: true,
+            opacity: 0.15,
+          });
+          const dot = new Mesh(dotGeo, dotMat);
+          dot.position.set(x, 0.05, z);
+          this.threatGroup.add(dot);
+          this.threatDots.push(dot);
+        }
+      }
+    };
+
+    if (p1Path.length > 1) renderPath(p1Path, colorScheme.p1, 1);
+    if (p2Path.length > 1) renderPath(p2Path, colorScheme.p2, 2);
+  }
 
   createAmbientOrbs() {
     const geo = new SphereGeometry(0.03, 8, 8);
@@ -292,6 +359,16 @@ export class EffectsSystem extends createSystem({}) {
     for (let i = 0; i < this.connectionLines.length; i++) {
       const line = this.connectionLines[i];
       (line.material as LineBasicMaterial).opacity = 0.25 + Math.sin(t * 1.5 + i * 0.7) * 0.1;
+    }
+
+    // Animate threat path dots and lines
+    for (let i = 0; i < this.threatDots.length; i++) {
+      const dot = this.threatDots[i];
+      (dot.material as MeshStandardMaterial).opacity = 0.1 + Math.sin(t * 2 + i * 0.9) * 0.06;
+    }
+    for (let i = 0; i < this.threatLines.length; i++) {
+      const line = this.threatLines[i];
+      (line.material as LineBasicMaterial).opacity = 0.08 + Math.sin(t * 2 + i * 0.5) * 0.04;
     }
   }
 }
