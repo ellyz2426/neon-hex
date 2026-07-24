@@ -29,7 +29,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Mode"
+          "Game Mode"
         ],
         "properties": {
           "class": "section"
@@ -44,11 +44,11 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Classic"
+              "<"
             ],
             "properties": {
-              "name": "btn-classic",
-              "class": "btn"
+              "name": "btn-mode-prev",
+              "class": "arrow"
             },
             "dataUid": "uid-6"
           },
@@ -56,11 +56,11 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Speed"
+              "Classic"
             ],
             "properties": {
-              "name": "btn-speed",
-              "class": "btn"
+              "name": "txt-mode",
+              "class": "opt-val"
             },
             "dataUid": "uid-7"
           },
@@ -68,41 +68,17 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Zen"
+              ">"
             ],
             "properties": {
-              "name": "btn-zen",
-              "class": "btn"
+              "name": "btn-mode-next",
+              "class": "arrow"
             },
             "dataUid": "uid-8"
-          },
-          {
-            "sourceTag": "text",
-            "type": "custom",
-            "children": [
-              "Challenge"
-            ],
-            "properties": {
-              "name": "btn-challenge",
-              "class": "btn"
-            },
-            "dataUid": "uid-9"
-          },
-          {
-            "sourceTag": "text",
-            "type": "custom",
-            "children": [
-              "2 Player"
-            ],
-            "properties": {
-              "name": "btn-twoplayer",
-              "class": "btn"
-            },
-            "dataUid": "uid-10"
           }
         ],
         "properties": {
-          "class": "row"
+          "class": "opt-row"
         },
         "dataUid": "uid-5"
       },
@@ -115,7 +91,7 @@
         "properties": {
           "class": "section"
         },
-        "dataUid": "uid-11"
+        "dataUid": "uid-9"
       },
       {
         "sourceTag": "container",
@@ -125,13 +101,13 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "7x7"
+              "<"
             ],
             "properties": {
-              "name": "btn-size-7",
-              "class": "btn"
+              "name": "btn-size-prev",
+              "class": "arrow"
             },
-            "dataUid": "uid-13"
+            "dataUid": "uid-11"
           },
           {
             "sourceTag": "text",
@@ -140,28 +116,39 @@
               "9x9"
             ],
             "properties": {
-              "name": "btn-size-9",
-              "class": "btn"
+              "name": "txt-size",
+              "class": "opt-val"
             },
-            "dataUid": "uid-14"
+            "dataUid": "uid-12"
           },
           {
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "11x11"
+              ">"
             ],
             "properties": {
-              "name": "btn-size-11",
-              "class": "btn"
+              "name": "btn-size-next",
+              "class": "arrow"
             },
-            "dataUid": "uid-15"
+            "dataUid": "uid-13"
           }
         ],
         "properties": {
-          "class": "row"
+          "class": "opt-row"
         },
-        "dataUid": "uid-12"
+        "dataUid": "uid-10"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Difficulty"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-14"
       },
       {
         "sourceTag": "container",
@@ -171,71 +158,43 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Difficulty"
+              "<"
             ],
             "properties": {
-              "class": "section"
+              "name": "btn-diff-prev",
+              "class": "arrow"
+            },
+            "dataUid": "uid-16"
+          },
+          {
+            "sourceTag": "text",
+            "type": "custom",
+            "children": [
+              "Medium"
+            ],
+            "properties": {
+              "name": "txt-diff",
+              "class": "opt-val"
             },
             "dataUid": "uid-17"
           },
           {
-            "sourceTag": "container",
+            "sourceTag": "text",
             "type": "custom",
             "children": [
-              {
-                "sourceTag": "text",
-                "type": "custom",
-                "children": [
-                  "Easy"
-                ],
-                "properties": {
-                  "name": "btn-diff-easy",
-                  "class": "btn"
-                },
-                "dataUid": "uid-19"
-              },
-              {
-                "sourceTag": "text",
-                "type": "custom",
-                "children": [
-                  "Medium"
-                ],
-                "properties": {
-                  "name": "btn-diff-medium",
-                  "class": "btn"
-                },
-                "dataUid": "uid-20"
-              },
-              {
-                "sourceTag": "text",
-                "type": "custom",
-                "children": [
-                  "Hard"
-                ],
-                "properties": {
-                  "name": "btn-diff-hard",
-                  "class": "btn"
-                },
-                "dataUid": "uid-21"
-              }
+              ">"
             ],
             "properties": {
-              "class": "row"
+              "name": "btn-diff-next",
+              "class": "arrow"
             },
             "dataUid": "uid-18"
           }
         ],
         "properties": {
-          "name": "diff-row",
-          "class": "root",
-          "style": {
-            "gap": "4",
-            "padding": "0",
-            "backgroundColor": "transparent",
-            "width": "auto"
-          }
+          "class": "opt-row"
         },
-        "dataUid": "uid-16"
+        "dataUid": "uid-15"
       },
       {
         "sourceTag": "text",
@@ -244,10 +203,10 @@
           "PLAY"
         ],
         "properties": {
-          "name": "btn-start",
+          "name": "btn-play",
           "class": "btn-start"
         },
-        "dataUid": "uid-22"
+        "dataUid": "uid-19"
       },
       {
         "sourceTag": "container",
@@ -263,7 +222,7 @@
               "name": "btn-tutorial",
               "class": "nav-btn"
             },
-            "dataUid": "uid-24"
+            "dataUid": "uid-21"
           },
           {
             "sourceTag": "text",
@@ -275,7 +234,7 @@
               "name": "btn-stats",
               "class": "nav-btn"
             },
-            "dataUid": "uid-25"
+            "dataUid": "uid-22"
           },
           {
             "sourceTag": "text",
@@ -287,7 +246,7 @@
               "name": "btn-achievements",
               "class": "nav-btn"
             },
-            "dataUid": "uid-26"
+            "dataUid": "uid-23"
           },
           {
             "sourceTag": "text",
@@ -299,13 +258,13 @@
               "name": "btn-settings",
               "class": "nav-btn"
             },
-            "dataUid": "uid-27"
+            "dataUid": "uid-24"
           }
         ],
         "properties": {
           "class": "nav-row"
         },
-        "dataUid": "uid-23"
+        "dataUid": "uid-20"
       }
     ],
     "properties": {},
@@ -343,21 +302,33 @@
         "fontWeight": "bold"
       }
     },
-    "row": {
+    "opt-row": {
       "content": {
         "flexDirection": "row",
-        "gap": "6",
+        "gap": "8",
+        "alignItems": "center",
         "justifyContent": "center"
       }
     },
-    "btn": {
+    "arrow": {
       "content": {
-        "fontSize": "12",
-        "color": "#aaaacc",
-        "backgroundColor": "#1a1a2e",
+        "fontSize": "14",
+        "color": "#6688aa",
+        "backgroundColor": "#111122",
         "padding": "6",
-        "borderRadius": 6,
-        "cursor": "pointer"
+        "borderRadius": 4,
+        "cursor": "pointer",
+        "width": "30",
+        "textAlign": "center"
+      }
+    },
+    "opt-val": {
+      "content": {
+        "fontSize": "14",
+        "color": "#00ffcc",
+        "fontWeight": "bold",
+        "width": "140",
+        "textAlign": "center"
       }
     },
     "btn-start": {
@@ -373,6 +344,13 @@
         "textAlign": "center"
       }
     },
+    "nav-row": {
+      "content": {
+        "flexDirection": "row",
+        "gap": "8",
+        "justifyContent": "center"
+      }
+    },
     "nav-btn": {
       "content": {
         "fontSize": "11",
@@ -381,13 +359,6 @@
         "padding": "5",
         "borderRadius": 4,
         "cursor": "pointer"
-      }
-    },
-    "nav-row": {
-      "content": {
-        "flexDirection": "row",
-        "gap": "8",
-        "justifyContent": "center"
       }
     }
   },
@@ -398,7 +369,7 @@
         "column": 0
       },
       "end": {
-        "line": 43,
+        "line": 40,
         "column": 8
       }
     },
@@ -442,44 +413,44 @@
         "column": 12
       }
     },
-    "row": {
+    "opt-row": {
       "start": {
         "line": 6,
         "column": 4
       },
       "end": {
         "line": 6,
-        "column": 8
+        "column": 12
       }
     },
-    "btn": {
+    "arrow": {
       "start": {
         "line": 7,
         "column": 4
       },
       "end": {
         "line": 7,
-        "column": 8
+        "column": 10
+      }
+    },
+    "opt-val": {
+      "start": {
+        "line": 8,
+        "column": 4
+      },
+      "end": {
+        "line": 8,
+        "column": 12
       }
     },
     "btn-start": {
       "start": {
-        "line": 8,
+        "line": 9,
         "column": 4
       },
       "end": {
-        "line": 8,
+        "line": 9,
         "column": 14
-      }
-    },
-    "nav-btn": {
-      "start": {
-        "line": 9,
-        "column": 4
-      },
-      "end": {
-        "line": 9,
-        "column": 12
       }
     },
     "nav-row": {
@@ -492,224 +463,234 @@
         "column": 12
       }
     },
+    "nav-btn": {
+      "start": {
+        "line": 11,
+        "column": 4
+      },
+      "end": {
+        "line": 11,
+        "column": 12
+      }
+    },
     "uid-2": {
       "start": {
-        "line": 12,
+        "line": 13,
         "column": 2
       },
       "end": {
-        "line": 12,
+        "line": 13,
         "column": 37
       }
     },
     "uid-3": {
       "start": {
-        "line": 13,
+        "line": 14,
         "column": 2
       },
       "end": {
-        "line": 13,
+        "line": 14,
         "column": 55
       }
     },
     "uid-4": {
       "start": {
-        "line": 14,
-        "column": 2
-      },
-      "end": {
-        "line": 14,
-        "column": 35
-      }
-    },
-    "uid-5": {
-      "start": {
         "line": 15,
         "column": 2
       },
       "end": {
-        "line": 21,
+        "line": 15,
+        "column": 40
+      }
+    },
+    "uid-5": {
+      "start": {
+        "line": 16,
+        "column": 2
+      },
+      "end": {
+        "line": 20,
         "column": 14
       }
     },
     "uid-6": {
       "start": {
-        "line": 16,
+        "line": 17,
         "column": 4
       },
       "end": {
-        "line": 16,
-        "column": 55
+        "line": 17,
+        "column": 56
       }
     },
     "uid-7": {
       "start": {
-        "line": 17,
+        "line": 18,
         "column": 4
       },
       "end": {
-        "line": 17,
-        "column": 51
+        "line": 18,
+        "column": 56
       }
     },
     "uid-8": {
       "start": {
-        "line": 18,
+        "line": 19,
         "column": 4
       },
       "end": {
-        "line": 18,
-        "column": 47
+        "line": 19,
+        "column": 56
       }
     },
     "uid-9": {
       "start": {
-        "line": 19,
-        "column": 4
+        "line": 21,
+        "column": 2
       },
       "end": {
-        "line": 19,
-        "column": 59
+        "line": 21,
+        "column": 41
       }
     },
     "uid-10": {
       "start": {
-        "line": 20,
-        "column": 4
+        "line": 22,
+        "column": 2
       },
       "end": {
-        "line": 20,
-        "column": 58
+        "line": 26,
+        "column": 14
       }
     },
     "uid-11": {
       "start": {
-        "line": 22,
-        "column": 2
+        "line": 23,
+        "column": 4
       },
       "end": {
-        "line": 22,
-        "column": 41
+        "line": 23,
+        "column": 56
       }
     },
     "uid-12": {
       "start": {
-        "line": 23,
-        "column": 2
+        "line": 24,
+        "column": 4
       },
       "end": {
-        "line": 27,
-        "column": 14
+        "line": 24,
+        "column": 52
       }
     },
     "uid-13": {
       "start": {
-        "line": 24,
+        "line": 25,
         "column": 4
       },
       "end": {
-        "line": 24,
-        "column": 50
+        "line": 25,
+        "column": 56
       }
     },
     "uid-14": {
       "start": {
-        "line": 25,
-        "column": 4
+        "line": 27,
+        "column": 2
       },
       "end": {
-        "line": 25,
-        "column": 50
+        "line": 27,
+        "column": 41
       }
     },
     "uid-15": {
-      "start": {
-        "line": 26,
-        "column": 4
-      },
-      "end": {
-        "line": 26,
-        "column": 53
-      }
-    },
-    "uid-16": {
       "start": {
         "line": 28,
         "column": 2
       },
       "end": {
-        "line": 35,
+        "line": 32,
         "column": 14
       }
     },
-    "uid-17": {
+    "uid-16": {
       "start": {
         "line": 29,
         "column": 4
       },
       "end": {
         "line": 29,
-        "column": 43
+        "column": 56
       }
     },
-    "uid-18": {
+    "uid-17": {
       "start": {
         "line": 30,
         "column": 4
       },
       "end": {
-        "line": 34,
-        "column": 16
+        "line": 30,
+        "column": 55
+      }
+    },
+    "uid-18": {
+      "start": {
+        "line": 31,
+        "column": 4
+      },
+      "end": {
+        "line": 31,
+        "column": 56
       }
     },
     "uid-19": {
       "start": {
-        "line": 31,
-        "column": 6
+        "line": 33,
+        "column": 2
       },
       "end": {
-        "line": 31,
-        "column": 56
+        "line": 33,
+        "column": 53
       }
     },
     "uid-20": {
       "start": {
-        "line": 32,
-        "column": 6
+        "line": 34,
+        "column": 2
       },
       "end": {
-        "line": 32,
-        "column": 60
+        "line": 39,
+        "column": 14
       }
     },
     "uid-21": {
       "start": {
-        "line": 33,
-        "column": 6
+        "line": 35,
+        "column": 4
       },
       "end": {
-        "line": 33,
-        "column": 56
+        "line": 35,
+        "column": 64
       }
     },
     "uid-22": {
       "start": {
         "line": 36,
-        "column": 2
+        "column": 4
       },
       "end": {
         "line": 36,
-        "column": 54
+        "column": 55
       }
     },
     "uid-23": {
       "start": {
         "line": 37,
-        "column": 2
+        "column": 4
       },
       "end": {
-        "line": 42,
-        "column": 14
+        "line": 37,
+        "column": 63
       }
     },
     "uid-24": {
@@ -719,36 +700,6 @@
       },
       "end": {
         "line": 38,
-        "column": 64
-      }
-    },
-    "uid-25": {
-      "start": {
-        "line": 39,
-        "column": 4
-      },
-      "end": {
-        "line": 39,
-        "column": 55
-      }
-    },
-    "uid-26": {
-      "start": {
-        "line": 40,
-        "column": 4
-      },
-      "end": {
-        "line": 40,
-        "column": 63
-      }
-    },
-    "uid-27": {
-      "start": {
-        "line": 41,
-        "column": 4
-      },
-      "end": {
-        "line": 41,
         "column": 61
       }
     }

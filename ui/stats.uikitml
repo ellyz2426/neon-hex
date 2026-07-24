@@ -3,24 +3,16 @@
     .root { flexDirection: column; alignItems: center; gap: 6; padding: 16; backgroundColor: #0a0a1aee; borderRadius: 12; width: 320; }
     .title { fontSize: 22; color: #00ffff; fontWeight: bold; }
     .stat { fontSize: 12; color: #8899aa; }
-    .stat-highlight { fontSize: 13; color: #00ffcc; fontWeight: bold; }
-    .row { flexDirection: row; gap: 12; justifyContent: center; }
+    .stat-hl { fontSize: 13; color: #00ffcc; fontWeight: bold; }
     .back-btn { fontSize: 12; color: #6688aa; backgroundColor: #111122; padding: 6; borderRadius: 6; cursor: pointer; }
   </style>
   <text class="title">Statistics</text>
-  <text name="stat-winrate" class="stat-highlight">Win Rate: 0%</text>
-  <container class="row">
-    <text name="stat-played" class="stat">Games: 0</text>
-    <text name="stat-wins" class="stat">Wins: 0</text>
-    <text name="stat-losses" class="stat">Losses: 0</text>
-  </container>
-  <container class="row">
-    <text name="stat-streak" class="stat">Streak: 0</text>
-    <text name="stat-best-streak" class="stat">Best: 0</text>
-  </container>
-  <container class="row">
-    <text name="stat-avg-moves" class="stat">Avg Moves: 0</text>
-    <text name="stat-fastest" class="stat">Fastest: --</text>
-  </container>
+  <text name="txt-played" class="stat">Games Played: 0</text>
+  <text name="txt-wins" class="stat">Wins: 0</text>
+  <text name="txt-losses" class="stat">Losses: 0</text>
+  <text name="txt-streak" class="stat">Win Streak: 0 (Best: 0)</text>
+  <text name="txt-moves" class="stat">Total Moves: 0</text>
+  <text name="txt-fastest" class="stat">Fastest Win: --</text>
+  <text name="txt-achievements" class="stat-hl">Achievements: 0 / 20</text>
   <text name="btn-back" class="back-btn">Back</text>
 </panel>

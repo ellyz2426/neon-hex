@@ -33,11 +33,11 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Cyan"
+              "<"
             ],
             "properties": {
-              "name": "btn-color-cyan",
-              "class": "btn"
+              "name": "btn-color-prev",
+              "class": "arrow"
             },
             "dataUid": "uid-5"
           },
@@ -45,11 +45,11 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Green"
+              "Neon Cyan"
             ],
             "properties": {
-              "name": "btn-color-green",
-              "class": "btn"
+              "name": "txt-color",
+              "class": "opt-val"
             },
             "dataUid": "uid-6"
           },
@@ -57,29 +57,17 @@
             "sourceTag": "text",
             "type": "custom",
             "children": [
-              "Pink"
+              ">"
             ],
             "properties": {
-              "name": "btn-color-pink",
-              "class": "btn"
+              "name": "btn-color-next",
+              "class": "arrow"
             },
             "dataUid": "uid-7"
-          },
-          {
-            "sourceTag": "text",
-            "type": "custom",
-            "children": [
-              "Gold"
-            ],
-            "properties": {
-              "name": "btn-color-gold",
-              "class": "btn"
-            },
-            "dataUid": "uid-8"
           }
         ],
         "properties": {
-          "class": "row"
+          "class": "opt-row"
         },
         "dataUid": "uid-4"
       },
@@ -92,7 +80,7 @@
         "properties": {
           "class": "section"
         },
-        "dataUid": "uid-9"
+        "dataUid": "uid-8"
       },
       {
         "sourceTag": "text",
@@ -104,7 +92,7 @@
           "name": "btn-sound",
           "class": "btn"
         },
-        "dataUid": "uid-10"
+        "dataUid": "uid-9"
       },
       {
         "sourceTag": "text",
@@ -116,7 +104,7 @@
           "name": "btn-back",
           "class": "back-btn"
         },
-        "dataUid": "uid-11"
+        "dataUid": "uid-10"
       }
     ],
     "properties": {},
@@ -148,11 +136,33 @@
         "fontWeight": "bold"
       }
     },
-    "row": {
+    "opt-row": {
       "content": {
         "flexDirection": "row",
-        "gap": "6",
+        "gap": "8",
+        "alignItems": "center",
         "justifyContent": "center"
+      }
+    },
+    "arrow": {
+      "content": {
+        "fontSize": "14",
+        "color": "#6688aa",
+        "backgroundColor": "#111122",
+        "padding": "6",
+        "borderRadius": 4,
+        "cursor": "pointer",
+        "width": "30",
+        "textAlign": "center"
+      }
+    },
+    "opt-val": {
+      "content": {
+        "fontSize": "13",
+        "color": "#00ffcc",
+        "fontWeight": "bold",
+        "width": "120",
+        "textAlign": "center"
       }
     },
     "btn": {
@@ -183,7 +193,7 @@
         "column": 0
       },
       "end": {
-        "line": 20,
+        "line": 21,
         "column": 8
       }
     },
@@ -217,133 +227,143 @@
         "column": 12
       }
     },
-    "row": {
+    "opt-row": {
       "start": {
         "line": 5,
         "column": 4
       },
       "end": {
         "line": 5,
-        "column": 8
+        "column": 12
+      }
+    },
+    "arrow": {
+      "start": {
+        "line": 6,
+        "column": 4
+      },
+      "end": {
+        "line": 6,
+        "column": 10
+      }
+    },
+    "opt-val": {
+      "start": {
+        "line": 7,
+        "column": 4
+      },
+      "end": {
+        "line": 7,
+        "column": 12
       }
     },
     "btn": {
       "start": {
-        "line": 6,
+        "line": 8,
         "column": 4
       },
       "end": {
-        "line": 6,
+        "line": 8,
         "column": 8
       }
     },
     "back-btn": {
       "start": {
-        "line": 7,
+        "line": 9,
         "column": 4
       },
       "end": {
-        "line": 7,
+        "line": 9,
         "column": 13
       }
     },
     "uid-2": {
       "start": {
-        "line": 9,
+        "line": 11,
         "column": 2
       },
       "end": {
-        "line": 9,
+        "line": 11,
         "column": 37
       }
     },
     "uid-3": {
       "start": {
-        "line": 10,
+        "line": 12,
         "column": 2
       },
       "end": {
-        "line": 10,
+        "line": 12,
         "column": 43
       }
     },
     "uid-4": {
       "start": {
-        "line": 11,
+        "line": 13,
         "column": 2
       },
       "end": {
-        "line": 16,
+        "line": 17,
         "column": 14
       }
     },
     "uid-5": {
       "start": {
-        "line": 12,
+        "line": 14,
         "column": 4
       },
       "end": {
-        "line": 12,
-        "column": 55
+        "line": 14,
+        "column": 57
       }
     },
     "uid-6": {
       "start": {
-        "line": 13,
+        "line": 15,
         "column": 4
       },
       "end": {
-        "line": 13,
-        "column": 57
+        "line": 15,
+        "column": 59
       }
     },
     "uid-7": {
       "start": {
-        "line": 14,
+        "line": 16,
         "column": 4
       },
       "end": {
-        "line": 14,
-        "column": 55
+        "line": 16,
+        "column": 57
       }
     },
     "uid-8": {
       "start": {
-        "line": 15,
-        "column": 4
+        "line": 18,
+        "column": 2
       },
       "end": {
-        "line": 15,
-        "column": 55
+        "line": 18,
+        "column": 36
       }
     },
     "uid-9": {
       "start": {
-        "line": 17,
+        "line": 19,
         "column": 2
       },
       "end": {
-        "line": 17,
-        "column": 36
+        "line": 19,
+        "column": 53
       }
     },
     "uid-10": {
       "start": {
-        "line": 18,
+        "line": 20,
         "column": 2
       },
       "end": {
-        "line": 18,
-        "column": 53
-      }
-    },
-    "uid-11": {
-      "start": {
-        "line": 19,
-        "column": 2
-      },
-      "end": {
-        "line": 19,
+        "line": 20,
         "column": 52
       }
     }

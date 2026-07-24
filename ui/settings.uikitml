@@ -3,17 +3,18 @@
     .root { flexDirection: column; alignItems: center; gap: 8; padding: 16; backgroundColor: #0a0a1aee; borderRadius: 12; width: 320; }
     .title { fontSize: 22; color: #00ffff; fontWeight: bold; }
     .section { fontSize: 13; color: #88aacc; fontWeight: bold; }
-    .row { flexDirection: row; gap: 6; justifyContent: center; }
+    .opt-row { flexDirection: row; gap: 8; alignItems: center; justifyContent: center; }
+    .arrow { fontSize: 14; color: #6688aa; backgroundColor: #111122; padding: 6; borderRadius: 4; cursor: pointer; width: 30; textAlign: center; }
+    .opt-val { fontSize: 13; color: #00ffcc; fontWeight: bold; width: 120; textAlign: center; }
     .btn { fontSize: 12; color: #aaaacc; backgroundColor: #1a1a2e; padding: 6; borderRadius: 6; cursor: pointer; }
     .back-btn { fontSize: 12; color: #6688aa; backgroundColor: #111122; padding: 6; borderRadius: 6; cursor: pointer; }
   </style>
   <text class="title">Settings</text>
   <text class="section">Color Scheme</text>
-  <container class="row">
-    <text name="btn-color-cyan" class="btn">Cyan</text>
-    <text name="btn-color-green" class="btn">Green</text>
-    <text name="btn-color-pink" class="btn">Pink</text>
-    <text name="btn-color-gold" class="btn">Gold</text>
+  <container class="opt-row">
+    <text name="btn-color-prev" class="arrow">&lt;</text>
+    <text name="txt-color" class="opt-val">Neon Cyan</text>
+    <text name="btn-color-next" class="arrow">&gt;</text>
   </container>
   <text class="section">Audio</text>
   <text name="btn-sound" class="btn">Sound: ON</text>

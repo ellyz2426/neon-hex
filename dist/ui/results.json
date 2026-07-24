@@ -10,7 +10,7 @@
           "Victory!"
         ],
         "properties": {
-          "name": "result-title",
+          "name": "txt-result",
           "class": "title"
         },
         "dataUid": "uid-2"
@@ -19,11 +19,11 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "You connected your edges!"
+          "Time: 0:00"
         ],
         "properties": {
-          "name": "result-subtitle",
-          "class": "subtitle"
+          "name": "txt-time",
+          "class": "stat"
         },
         "dataUid": "uid-3"
       },
@@ -34,7 +34,7 @@
           "Moves: 0"
         ],
         "properties": {
-          "name": "result-moves",
+          "name": "txt-total-moves",
           "class": "stat"
         },
         "dataUid": "uid-4"
@@ -43,25 +43,13 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Time: 0:00"
+          "Medium | 9x9"
         ],
         "properties": {
-          "name": "result-time",
+          "name": "txt-difficulty",
           "class": "stat"
         },
         "dataUid": "uid-5"
-      },
-      {
-        "sourceTag": "text",
-        "type": "custom",
-        "children": [
-          "Board: 9x9"
-        ],
-        "properties": {
-          "name": "result-size",
-          "class": "stat"
-        },
-        "dataUid": "uid-6"
       },
       {
         "sourceTag": "container",
@@ -74,10 +62,10 @@
               "Play Again"
             ],
             "properties": {
-              "name": "btn-again",
+              "name": "btn-replay",
               "class": "btn-play"
             },
-            "dataUid": "uid-8"
+            "dataUid": "uid-7"
           },
           {
             "sourceTag": "text",
@@ -89,13 +77,13 @@
               "name": "btn-menu",
               "class": "btn"
             },
-            "dataUid": "uid-9"
+            "dataUid": "uid-8"
           }
         ],
         "properties": {
           "class": "row"
         },
-        "dataUid": "uid-7"
+        "dataUid": "uid-6"
       }
     ],
     "properties": {},
@@ -118,12 +106,6 @@
         "fontSize": "28",
         "color": "#00ffff",
         "fontWeight": "bold"
-      }
-    },
-    "subtitle": {
-      "content": {
-        "fontSize": "13",
-        "color": "#88aacc"
       }
     },
     "stat": {
@@ -171,7 +153,7 @@
         "column": 0
       },
       "end": {
-        "line": 19,
+        "line": 17,
         "column": 8
       }
     },
@@ -195,133 +177,113 @@
         "column": 10
       }
     },
-    "subtitle": {
-      "start": {
-        "line": 4,
-        "column": 4
-      },
-      "end": {
-        "line": 4,
-        "column": 13
-      }
-    },
     "stat": {
       "start": {
-        "line": 5,
+        "line": 4,
         "column": 4
       },
       "end": {
-        "line": 5,
+        "line": 4,
         "column": 9
       }
     },
     "row": {
       "start": {
-        "line": 6,
+        "line": 5,
         "column": 4
       },
       "end": {
-        "line": 6,
+        "line": 5,
         "column": 8
       }
     },
     "btn": {
       "start": {
-        "line": 7,
+        "line": 6,
         "column": 4
       },
       "end": {
-        "line": 7,
+        "line": 6,
         "column": 8
       }
     },
     "btn-play": {
       "start": {
-        "line": 8,
+        "line": 7,
         "column": 4
       },
       "end": {
-        "line": 8,
+        "line": 7,
         "column": 13
       }
     },
     "uid-2": {
       "start": {
-        "line": 10,
+        "line": 9,
         "column": 2
       },
       "end": {
-        "line": 10,
-        "column": 57
+        "line": 9,
+        "column": 55
       }
     },
     "uid-3": {
       "start": {
-        "line": 11,
+        "line": 10,
         "column": 2
       },
       "end": {
-        "line": 11,
-        "column": 80
+        "line": 10,
+        "column": 54
       }
     },
     "uid-4": {
       "start": {
-        "line": 12,
+        "line": 11,
         "column": 2
       },
       "end": {
-        "line": 12,
-        "column": 56
+        "line": 11,
+        "column": 59
       }
     },
     "uid-5": {
       "start": {
-        "line": 13,
+        "line": 12,
         "column": 2
       },
       "end": {
-        "line": 13,
-        "column": 57
+        "line": 12,
+        "column": 62
       }
     },
     "uid-6": {
       "start": {
-        "line": 14,
+        "line": 13,
         "column": 2
       },
       "end": {
-        "line": 14,
-        "column": 57
+        "line": 16,
+        "column": 14
       }
     },
     "uid-7": {
       "start": {
-        "line": 15,
-        "column": 2
+        "line": 14,
+        "column": 4
       },
       "end": {
-        "line": 18,
-        "column": 14
+        "line": 14,
+        "column": 62
       }
     },
     "uid-8": {
       "start": {
-        "line": 16,
+        "line": 15,
         "column": 4
       },
       "end": {
-        "line": 16,
-        "column": 61
-      }
-    },
-    "uid-9": {
-      "start": {
-        "line": 17,
-        "column": 4
-      },
-      "end": {
-        "line": 17,
+        "line": 15,
         "column": 49
       }
     }

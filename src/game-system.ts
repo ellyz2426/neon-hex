@@ -10,6 +10,8 @@ import {
   LineSegments,
   LineBasicMaterial,
   RayInteractable,
+  Hovered,
+  Pressed,
   InputComponent,
 } from '@iwsdk/core';
 
@@ -28,6 +30,7 @@ export interface HexCell {
   entity: Entity;
   group: Group;
   stoneMesh: Mesh | null;
+  hovered: boolean;
 }
 
 export interface GameStats {
@@ -111,11 +114,18 @@ export class GameSystem extends createSystem({
   // Input debounce
   private kdb = 0;
 
+  // Hover state for ray interaction
+  private hoveredCell: HexCell | null = null;
+
+  // Pressed debounce
+  private pressDebounce = 0;
+
   // Callbacks
   onStateChange: (() => void) | null = null;
   onAchievement: ((id: string) => void) | null = null;
   onPlaySound: ((sound: string) => void) | null = null;
   onWinPath: ((path: { q: number; r: number }[]) => void) | null = null;
+  onPlaceEffect: ((x: number, y: number, z: number, color: string) => void) | null = null;
   // Screen state (set by UI system)
   screenState: string = 'menu';
 
@@ -144,6 +154,7 @@ export class GameSystem extends createSystem({
     while (this.boardGroup.children.length > 0) {
       this.boardGroup.remove(this.boardGroup.children[0]);
     }
+    this.cells = [];
 
     const N = this.boardSize;
     this.board = [];
@@ -157,7 +168,7 @@ export class GameSystem extends createSystem({
         this.board[r][q] = 0;
         const [x, y, z] = this.hexToWorld(q, r);
 
-        // Group for this cell (for RayInteractable)
+        // Group for this cell
         const cellGroup = new Group();
         cellGroup.position.set(x, y, z);
         this.boardGroup.add(cellGroup);
@@ -187,10 +198,9 @@ export class GameSystem extends createSystem({
         cellGroup.add(edges);
 
         // Interaction mesh (slightly larger, invisible)
-        const hitMesh = new Mesh(
-          new CylinderGeometry(this.hexSize * 0.88, this.hexSize * 0.88, 0.1, 6),
-          new MeshStandardMaterial({ visible: false })
-        );
+        const hitGeo = new CylinderGeometry(this.hexSize * 0.88, this.hexSize * 0.88, 0.1, 6);
+        const hitMat = new MeshStandardMaterial({ visible: false });
+        const hitMesh = new Mesh(hitGeo, hitMat);
         hitMesh.rotation.y = Math.PI / 6;
         hitMesh.position.y = 0.02;
         cellGroup.add(hitMesh);
@@ -199,11 +209,11 @@ export class GameSystem extends createSystem({
         const entity = this.world.createTransformEntity(cellGroup);
         entity.addComponent(RayInteractable);
 
-        // Store cell data on the group
+        // Store cell coordinates on group for ray-click lookup
         (cellGroup as any)._hexQ = q;
         (cellGroup as any)._hexR = r;
 
-        this.cells[r][q] = { q, r, owner: 0, mesh, edges, entity, group: cellGroup, stoneMesh: null };
+        this.cells[r][q] = { q, r, owner: 0, mesh, edges, entity, group: cellGroup, stoneMesh: null, hovered: false };
       }
     }
 
@@ -285,6 +295,7 @@ export class GameSystem extends createSystem({
     this.gameElapsed = 0;
     this.isAIThinking = false;
     this.pendingAchievement = '';
+    this.hoveredCell = null;
     this.createBoard();
     if (mode === 'challenge') this.placeChallengeStonesForAI();
     this.onStateChange?.();
@@ -330,6 +341,10 @@ export class GameSystem extends createSystem({
     });
     const stone = new Mesh(geo, mat);
     stone.position.y = 0.06;
+    // Animate scale-up
+    stone.scale.set(0.01, 0.01, 0.01);
+    (stone as any)._animT = 0;
+    (stone as any)._animating = true;
     cell.group.add(stone);
     cell.stoneMesh = stone;
 
@@ -337,11 +352,50 @@ export class GameSystem extends createSystem({
     (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.15;
     (cell.edges.material as LineBasicMaterial).color.set(c);
     (cell.edges.material as LineBasicMaterial).opacity = 0.8;
+
+    // Fire placement effect
+    const worldPos = this.boardGroup.localToWorld(cell.group.position.clone());
+    this.onPlaceEffect?.(worldPos.x, worldPos.y, worldPos.z, c);
+  }
+
+  private setHover(q: number, r: number) {
+    if (this.hoveredCell && (this.hoveredCell.q !== q || this.hoveredCell.r !== r)) {
+      this.clearHover();
+    }
+    const cell = this.cells[r]?.[q];
+    if (!cell || cell.owner !== 0 || cell.hovered) return;
+    cell.hovered = true;
+    this.hoveredCell = cell;
+    const colors = COLOR_SCHEMES[this.colorScheme];
+    const c = this.currentPlayer === 1 ? colors.p1 : colors.p2;
+    (cell.mesh.material as MeshStandardMaterial).emissive.set(c);
+    (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.12;
+    (cell.edges.material as LineBasicMaterial).color.set(c);
+    (cell.edges.material as LineBasicMaterial).opacity = 0.7;
+  }
+
+  private clearHover() {
+    if (!this.hoveredCell) return;
+    const cell = this.hoveredCell;
+    if (cell.owner === 0) {
+      (cell.mesh.material as MeshStandardMaterial).emissive.set('#050510');
+      (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.3;
+      (cell.edges.material as LineBasicMaterial).color.set('#224466');
+      (cell.edges.material as LineBasicMaterial).opacity = 0.5;
+    }
+    cell.hovered = false;
+    this.hoveredCell = null;
   }
 
   makeMove(q: number, r: number): boolean {
     if (this.isGameOver || q < 0 || q >= this.boardSize || r < 0 || r >= this.boardSize) return false;
     if (this.board[r][q] !== 0 || this.isAIThinking) return false;
+
+    // Clear hover on the cell we're placing on
+    if (this.hoveredCell && this.hoveredCell.q === q && this.hoveredCell.r === r) {
+      this.hoveredCell.hovered = false;
+      this.hoveredCell = null;
+    }
 
     const player = this.currentPlayer;
     this.board[r][q] = player;
@@ -377,7 +431,7 @@ export class GameSystem extends createSystem({
 
   undoMove(): boolean {
     if (this.gameMode !== 'zen' || this.moveHistory.length === 0 || this.isAIThinking) return false;
-    const undoCount = this.gameMode === 'zen' && this.moveHistory.length >= 2 ? 2 : 1;
+    const undoCount = this.moveHistory.length >= 2 ? 2 : 1;
     for (let i = 0; i < undoCount && this.moveHistory.length > 0; i++) {
       const move = this.moveHistory.pop()!;
       this.board[move.r][move.q] = 0;
@@ -392,6 +446,7 @@ export class GameSystem extends createSystem({
     this.currentPlayer = 1;
     this.isGameOver = false;
     this.winner = 0;
+    this.moveCount = Math.max(0, this.moveCount - undoCount);
     this.updateCursorPosition();
     this.onPlaySound?.('undo');
     this.onStateChange?.();
@@ -413,11 +468,19 @@ export class GameSystem extends createSystem({
     if (empties.length === 0) return [0, 0];
     if (this.difficulty === 'easy') return empties[Math.floor(Math.random() * empties.length)];
 
+    // Check for immediate blocking/winning moves first
+    const urgentBlock = this.findUrgentMove(empties);
+    if (urgentBlock) return urgentBlock;
+
     const scores = empties.map(([q, r]) => {
       let score = 0;
       const center = (N - 1) / 2;
-      score += (N - Math.abs(q - center) - Math.abs(r - center)) * 2;
+      // Positional scoring: center cells are stronger
+      const distFromCenter = Math.abs(q - center) + Math.abs(r - center);
+      score += (N - distFromCenter) * 2;
+      // Proximity to own edges (top/bottom for P2)
       score += (N - Math.min(r, N - 1 - r)) * 1.5;
+      // Adjacent stones
       let adjOwn = 0, adjOpp = 0;
       for (const [dq, dr] of HEX_DIRS) {
         const nq = q + dq, nr = r + dr;
@@ -430,13 +493,67 @@ export class GameSystem extends createSystem({
       if (this.difficulty === 'hard') {
         score += this.evaluateBridges(q, r, 2) * 12;
         score += this.evalPath(q, r, 2) * 6;
-        score += this.evalPath(q, r, 1) * 4;
+        score += this.evalPath(q, r, 1) * 4; // blocking value
+        // Check if this move connects two groups
+        score += this.evalGroupConnection(q, r, 2) * 10;
       }
       score += Math.random() * 2;
       return { q, r, score };
     });
     scores.sort((a, b) => b.score - a.score);
     return [scores[0].q, scores[0].r];
+  }
+
+  private findUrgentMove(empties: [number, number][]): [number, number] | null {
+    if (this.difficulty === 'easy') return null;
+    // Check if AI can win in one move
+    for (const [q, r] of empties) {
+      this.board[r][q] = 2;
+      if (this.checkWin(2)) { this.board[r][q] = 0; return [q, r]; }
+      this.board[r][q] = 0;
+    }
+    // Check if player can win in one move (block it)
+    if (this.difficulty === 'hard') {
+      for (const [q, r] of empties) {
+        this.board[r][q] = 1;
+        if (this.checkWin(1)) { this.board[r][q] = 0; return [q, r]; }
+        this.board[r][q] = 0;
+      }
+    }
+    return null;
+  }
+
+  private evalGroupConnection(q: number, r: number, player: Player): number {
+    const N = this.boardSize;
+    const groups: Set<string>[] = [];
+    for (const [dq, dr] of HEX_DIRS) {
+      const nq = q + dq, nr = r + dr;
+      if (nq >= 0 && nq < N && nr >= 0 && nr < N && this.board[nr][nq] === player) {
+        const group = this.floodGroup(nq, nr, player);
+        let merged = false;
+        for (const g of groups) {
+          if (g.has(`${nq},${nr}`)) { merged = true; break; }
+        }
+        if (!merged) groups.push(group);
+      }
+    }
+    return Math.max(0, groups.length - 1) * 3; // connecting separate groups is very valuable
+  }
+
+  private floodGroup(startQ: number, startR: number, player: Player): Set<string> {
+    const N = this.boardSize;
+    const visited = new Set<string>();
+    const stack: [number, number][] = [[startQ, startR]];
+    while (stack.length > 0) {
+      const [cq, cr] = stack.pop()!;
+      const key = `${cq},${cr}`;
+      if (visited.has(key)) continue;
+      if (cq < 0 || cq >= N || cr < 0 || cr >= N) continue;
+      if (this.board[cr][cq] !== player) continue;
+      visited.add(key);
+      for (const [dq, dr] of HEX_DIRS) stack.push([cq + dq, cr + dr]);
+    }
+    return visited;
   }
 
   evaluateBridges(q: number, r: number, player: Player): number {
@@ -548,6 +665,16 @@ export class GameSystem extends createSystem({
     if (s.gamesPlayed >= 50) this.checkAchievement('play_50');
     if (this.moveHistory.filter(m => m.player === 1).length === this.boardSize) this.checkAchievement('minimal_win');
     if (['7x7','9x9','11x11'].every(sz => s.bySize[sz]?.won > 0)) this.checkAchievement('all_sizes');
+    // Check bridge win: did winning path use a bridge?
+    const hasBridge = this.moveHistory.some((m, i) => {
+      if (m.player !== 1) return false;
+      return this.moveHistory.some((m2, j) => {
+        if (j <= i || m2.player !== 1) return false;
+        const dq = Math.abs(m.q - m2.q), dr = Math.abs(m.r - m2.r);
+        return (dq + dr >= 2) && this.evaluateBridges(m.q, m.r, 1) > 0;
+      });
+    });
+    if (hasBridge) this.checkAchievement('bridge_win');
   }
 
   updateStatsOnLoss() {
@@ -583,6 +710,24 @@ export class GameSystem extends createSystem({
   getFormattedTime(seconds: number): string { const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60); return `${m}:${s.toString().padStart(2, '0')}`; }
 
   update(delta: number) {
+    // Animate stone scale-up
+    for (let r = 0; r < this.boardSize; r++) {
+      for (let q = 0; q < this.boardSize; q++) {
+        const cell = this.cells[r]?.[q];
+        if (cell?.stoneMesh && (cell.stoneMesh as any)._animating) {
+          const t = ((cell.stoneMesh as any)._animT += delta * 6);
+          if (t >= 1) {
+            cell.stoneMesh.scale.set(1, 1, 1);
+            (cell.stoneMesh as any)._animating = false;
+          } else {
+            // Elastic ease-out
+            const p = 1 - Math.pow(1 - t, 3) * Math.cos(t * Math.PI * 0.5);
+            cell.stoneMesh.scale.set(p, p, p);
+          }
+        }
+      }
+    }
+
     // AI timer
     if (this.isAIThinking) {
       this.aiThinkTimer -= delta;
@@ -619,6 +764,44 @@ export class GameSystem extends createSystem({
       (this.cursorMesh.material as MeshStandardMaterial).opacity = 0.3 + Math.sin(Date.now() * 0.004) * 0.15;
     }
 
+    // Ray-click interaction: process interactable entities
+    if (this.screenState === 'playing' && !this.isGameOver && !this.isAIThinking) {
+      let clickedQ = -1, clickedR = -1;
+      let hovQ = -1, hovR = -1;
+      this.pressDebounce -= delta;
+
+      for (const entity of this.queries.interactables.entities) {
+        const grp = entity.object3D;
+        const q = (grp as any)._hexQ as number | undefined;
+        const r = (grp as any)._hexR as number | undefined;
+        if (q === undefined || r === undefined) continue;
+
+        if (entity.hasComponent(Hovered)) {
+          hovQ = q;
+          hovR = r;
+        }
+
+        if (entity.hasComponent(Pressed) && this.pressDebounce <= 0) {
+          clickedQ = q;
+          clickedR = r;
+        }
+      }
+
+      // Handle hover
+      if (hovQ >= 0 && hovR >= 0) {
+        this.setHover(hovQ, hovR);
+      } else {
+        this.clearHover();
+      }
+
+      // Handle click: place stone directly
+      if (clickedQ >= 0 && clickedR >= 0) {
+        if (this.makeMove(clickedQ, clickedR)) {
+          this.pressDebounce = 0.3;
+        }
+      }
+    }
+
     // Keyboard input
     if (this.screenState === 'playing' && !this.isGameOver) {
       this.kdb -= delta;
@@ -639,6 +822,8 @@ export class GameSystem extends createSystem({
     const rp = this.input.xr?.gamepads?.right;
     if (rp && this.screenState === 'playing' && !this.isGameOver) {
       if (rp.getButtonDown(InputComponent.A_Button)) this.placeCursorStone();
+      const lp = this.input.xr?.gamepads?.left;
+      if (lp && lp.getButtonDown(InputComponent.Y_Button)) this.undoMove();
       const stk = rp.getAxesValues(InputComponent.Thumbstick);
       if (stk && this.kdb <= 0) {
         if (stk.x > 0.5) { this.moveCursor(1, 0); this.kdb = 0.15; }

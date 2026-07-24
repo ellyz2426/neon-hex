@@ -9,7 +9,7 @@ import {
   GridHelper,
   MeshStandardMaterial,
   Mesh,
-  PlaneGeometry,
+  BoxGeometry,
 } from '@iwsdk/core';
 import { GameSystem, COLOR_SCHEMES, type ColorScheme } from './game-system.js';
 import { UISystem } from './ui-system.js';
@@ -19,6 +19,7 @@ import { EffectsSystem } from './effects-system.js';
 const container = document.getElementById('scene-container') as HTMLDivElement;
 const world = await World.create(container, {
   xr: { offer: 'once' },
+  features: { locomotion: { browserControls: true } },
   render: {
     camera: { position: [0, 1.6, 0], lookAt: [0, 1.2, -2] },
   },
@@ -41,7 +42,7 @@ l3.position.set(0, 4, 0);
 world.scene.add(l3);
 
 // === Floor ===
-const floorGeo = new PlaneGeometry(20, 20);
+const floorGeo = new BoxGeometry(20, 0.001, 20, 1, 1, 1);
 const floorMat = new MeshStandardMaterial({
   color: new Color('#040410'),
   emissive: new Color('#010108'),
@@ -50,7 +51,6 @@ const floorMat = new MeshStandardMaterial({
   roughness: 0.3,
 });
 const floor = new Mesh(floorGeo, floorMat);
-floor.rotation.x = -Math.PI / 2;
 floor.position.y = 0.01;
 world.scene.add(floor);
 

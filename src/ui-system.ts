@@ -71,6 +71,7 @@ export class UISystem extends createSystem({
       this.effects.showWinPath(path, (q, r) => this.game.hexToWorld(q, r), c, this.game.getBoardGroup());
     };
     this.game.onAchievement = (id) => this.showAchNotification(id);
+    this.game.onPlaceEffect = (x, y, z, color) => this.effects.spawnBurst(x, y, z, color);
   }
 
   init() {
