@@ -179,6 +179,13 @@ export class GameSystem extends createSystem({
   private timerWarningPlayed = false;
   private timerCriticalPlayed = false;
 
+  // Territory overlay
+  showTerritory = false;
+  private territoryDb = 0;
+
+  // Last move strength (Dijkstra delta, reported to UI)
+  lastMoveStrength = 0;
+
   init() {
     this.boardGroup = new Group();
     this.boardGroup.position.set(0, 0.85, -1.6);
@@ -654,6 +661,16 @@ export class GameSystem extends createSystem({
     this.onConnectionsChanged?.();
     this.onThreatPathChanged?.();
     this.updateAdjacentGlow();
+
+    // Compute move strength (how much this shortened player's path)
+    if (player === 1) {
+      const pathNow = this.shortestPathCost(1);
+      // Temporarily undo the move to measure before
+      this.board[r][q] = 0;
+      const pathBefore = this.shortestPathCost(1);
+      this.board[r][q] = player;
+      this.lastMoveStrength = pathBefore - pathNow;
+    }
 
     if (this.moveHistory.length === 1) {
       const center = Math.floor(this.boardSize / 2);
@@ -1335,6 +1352,88 @@ export class GameSystem extends createSystem({
     if (s.winStreak >= 5 && this.difficulty === 'hard') return 'Unstoppable! Try 11x11!';
     return '';
   }
+  // Territory overlay: shade empty cells based on which player is closer (Dijkstra)
+  updateTerritoryOverlay() {
+    const N = this.boardSize;
+    if (!this.showTerritory || this.moveHistory.length === 0) {
+      // Clear territory colors
+      for (let r = 0; r < N; r++) {
+        for (let q = 0; q < N; q++) {
+          const cell = this.cells[r]?.[q];
+          if (cell && cell.owner === 0 && !cell.hovered) {
+            (cell.mesh.material as MeshStandardMaterial).emissive.set('#050510');
+            (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.3;
+          }
+        }
+      }
+      this.updateAdjacentGlow();
+      return;
+    }
+
+    const colors = COLOR_SCHEMES[this.colorScheme];
+    // Compute Dijkstra distance for each empty cell for both players
+    const d1 = this.computeDistanceMap(1);
+    const d2 = this.computeDistanceMap(2);
+
+    for (let r = 0; r < N; r++) {
+      for (let q = 0; q < N; q++) {
+        const cell = this.cells[r]?.[q];
+        if (!cell || cell.owner !== 0 || cell.hovered) continue;
+        const dist1 = d1[r][q], dist2 = d2[r][q];
+        if (dist1 < dist2) {
+          (cell.mesh.material as MeshStandardMaterial).emissive.set(colors.p1);
+          (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.04 + (dist2 - dist1) * 0.01;
+        } else if (dist2 < dist1) {
+          (cell.mesh.material as MeshStandardMaterial).emissive.set(colors.p2);
+          (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.04 + (dist1 - dist2) * 0.01;
+        } else {
+          (cell.mesh.material as MeshStandardMaterial).emissive.set('#444466');
+          (cell.mesh.material as MeshStandardMaterial).emissiveIntensity = 0.03;
+        }
+      }
+    }
+  }
+
+  // Distance map for territory visualization
+  private computeDistanceMap(player: Player): number[][] {
+    const N = this.boardSize;
+    const INF = 9999;
+    const dist: number[][] = [];
+    for (let r = 0; r < N; r++) { dist[r] = []; for (let q = 0; q < N; q++) dist[r][q] = INF; }
+    const opp: Player = player === 1 ? 2 : 1;
+    const pq: { q: number; r: number; cost: number }[] = [];
+
+    // All cells owned by this player are distance 0
+    for (let r = 0; r < N; r++) {
+      for (let q = 0; q < N; q++) {
+        if (this.board[r][q] === player) {
+          dist[r][q] = 0;
+          pq.push({ q, r, cost: 0 });
+        }
+      }
+    }
+
+    pq.sort((a, b) => a.cost - b.cost);
+    while (pq.length > 0) {
+      const { q, r, cost } = pq.shift()!;
+      if (cost > dist[r][q]) continue;
+      for (const [dq, dr] of HEX_DIRS) {
+        const nq = q + dq, nr = r + dr;
+        if (nq < 0 || nq >= N || nr < 0 || nr >= N) continue;
+        if (this.board[nr][nq] === opp) continue;
+        const edgeCost = this.board[nr][nq] === player ? 0 : 1;
+        const newCost = cost + edgeCost;
+        if (newCost < dist[nr][nq]) {
+          dist[nr][nq] = newCost;
+          let idx = pq.length;
+          for (let i = 0; i < pq.length; i++) { if (pq[i].cost > newCost) { idx = i; break; } }
+          pq.splice(idx, 0, { q: nq, r: nr, cost: newCost });
+        }
+      }
+    }
+    return dist;
+  }
+
   getFormattedTime(seconds: number): string { const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60); return `${m}:${s.toString().padStart(2, '0')}`; }
 
   update(delta: number) {
@@ -1587,6 +1686,15 @@ export class GameSystem extends createSystem({
         if (kb.getKeyDown('KeyQ')) { this.targetRotY += Math.PI / 6; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
         else if (kb.getKeyDown('KeyE')) { this.targetRotY -= Math.PI / 6; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
         else if (kb.getKeyDown('KeyR')) { this.targetRotY = 0; this.rotDebounce = 0.25; this.onPlaySound?.('click'); }
+      }
+
+      // Territory overlay toggle (T key)
+      this.territoryDb -= delta;
+      if (this.territoryDb <= 0 && kb.getKeyDown('KeyT')) {
+        this.showTerritory = !this.showTerritory;
+        this.territoryDb = 0.3;
+        this.onPlaySound?.('click');
+        this.updateTerritoryOverlay();
       }
     }
 

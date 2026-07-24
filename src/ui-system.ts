@@ -301,7 +301,11 @@ export class UISystem extends createSystem({
     }
 
     if (g.gameMode === 'zen') {
-      this.txt('hud', 'txt-hint', 'Z = Undo');
+      this.txt('hud', 'txt-hint', 'Z = Undo | T = Territory');
+    } else if (g.lastMoveStrength > 0 && g.currentPlayer === 2) {
+      // Show strength of player's last move
+      const str = g.lastMoveStrength >= 2 ? 'Strong move!' : g.lastMoveStrength >= 1 ? 'Good move' : '';
+      this.txt('hud', 'txt-hint', str);
     } else {
       this.txt('hud', 'txt-hint', '');
     }

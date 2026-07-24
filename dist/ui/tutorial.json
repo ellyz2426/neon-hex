@@ -95,7 +95,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view."
+          "Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view. +/- zoom in/out."
         ],
         "properties": {
           "class": "text"
@@ -106,7 +106,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "VR: Thumbstick navigate, Trigger/A place, B pause, Y undo."
+          "VR: Right thumbstick navigate, Trigger/A place, B pause, Y undo. Left thumbstick rotate board."
         ],
         "properties": {
           "class": "text"
@@ -117,7 +117,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "Strategy"
+          "Swap Rule"
         ],
         "properties": {
           "class": "section"
@@ -128,7 +128,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Control the center for strongest position"
+          "In Classic and Speed modes, after the first move, either side can swap -- taking the opponent's stone as their own. This balances the first-move advantage. Use the SWAP button on the HUD."
         ],
         "properties": {
           "class": "text"
@@ -139,10 +139,10 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Build bridges: two stones with two shared empty neighbors form an unblockable connection"
+          "Strategy"
         ],
         "properties": {
-          "class": "text"
+          "class": "section"
         },
         "dataUid": "uid-14"
       },
@@ -150,7 +150,7 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- Watch for ladder patterns that force losing sequences"
+          "- Control the center for strongest position"
         ],
         "properties": {
           "class": "text"
@@ -161,12 +161,45 @@
         "sourceTag": "text",
         "type": "custom",
         "children": [
-          "- A white ring marks the last move played"
+          "- Build bridges: two stones with two shared empty neighbors form an unblockable connection"
         ],
         "properties": {
           "class": "text"
         },
         "dataUid": "uid-16"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Watch for ladder patterns that force losing sequences"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-17"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Edge glow intensifies as chains grow toward goal edges"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-18"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Faint threat paths show each player's shortest route"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-19"
       },
       {
         "sourceTag": "text",
@@ -178,7 +211,7 @@
           "name": "btn-back",
           "class": "back-btn"
         },
-        "dataUid": "uid-17"
+        "dataUid": "uid-20"
       }
     ],
     "properties": {},
@@ -235,7 +268,7 @@
         "column": 0
       },
       "end": {
-        "line": 24,
+        "line": 27,
         "column": 8
       }
     },
@@ -376,7 +409,7 @@
       },
       "end": {
         "line": 16,
-        "column": 133
+        "column": 150
       }
     },
     "uid-11": {
@@ -386,7 +419,7 @@
       },
       "end": {
         "line": 17,
-        "column": 86
+        "column": 122
       }
     },
     "uid-12": {
@@ -396,7 +429,7 @@
       },
       "end": {
         "line": 18,
-        "column": 39
+        "column": 40
       }
     },
     "uid-13": {
@@ -406,7 +439,7 @@
       },
       "end": {
         "line": 19,
-        "column": 71
+        "column": 215
       }
     },
     "uid-14": {
@@ -416,7 +449,7 @@
       },
       "end": {
         "line": 20,
-        "column": 118
+        "column": 39
       }
     },
     "uid-15": {
@@ -426,7 +459,7 @@
       },
       "end": {
         "line": 21,
-        "column": 83
+        "column": 71
       }
     },
     "uid-16": {
@@ -436,7 +469,7 @@
       },
       "end": {
         "line": 22,
-        "column": 69
+        "column": 118
       }
     },
     "uid-17": {
@@ -446,6 +479,36 @@
       },
       "end": {
         "line": 23,
+        "column": 83
+      }
+    },
+    "uid-18": {
+      "start": {
+        "line": 24,
+        "column": 2
+      },
+      "end": {
+        "line": 24,
+        "column": 84
+      }
+    },
+    "uid-19": {
+      "start": {
+        "line": 25,
+        "column": 2
+      },
+      "end": {
+        "line": 25,
+        "column": 82
+      }
+    },
+    "uid-20": {
+      "start": {
+        "line": 26,
+        "column": 2
+      },
+      "end": {
+        "line": 26,
         "column": 52
       }
     }

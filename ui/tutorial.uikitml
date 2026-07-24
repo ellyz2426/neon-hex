@@ -14,12 +14,15 @@
   <text class="section">Swap Rule</text>
   <text class="text">In Classic and Speed modes, after your first move, the AI may choose to swap -- taking your stone as its own. This balances first-move advantage.</text>
   <text class="section">Controls</text>
-  <text class="text">Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view.</text>
-  <text class="text">VR: Thumbstick navigate, Trigger/A place, B pause, Y undo.</text>
+  <text class="text">Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view. +/- zoom in/out.</text>
+  <text class="text">VR: Right thumbstick navigate, Trigger/A place, B pause, Y undo. Left thumbstick rotate board.</text>
+  <text class="section">Swap Rule</text>
+  <text class="text">In Classic and Speed modes, after the first move, either side can swap -- taking the opponent's stone as their own. This balances the first-move advantage. Use the SWAP button on the HUD.</text>
   <text class="section">Strategy</text>
   <text class="text">- Control the center for strongest position</text>
   <text class="text">- Build bridges: two stones with two shared empty neighbors form an unblockable connection</text>
   <text class="text">- Watch for ladder patterns that force losing sequences</text>
-  <text class="text">- A white ring marks the last move played</text>
+  <text class="text">- Edge glow intensifies as chains grow toward goal edges</text>
+  <text class="text">- Faint threat paths show each player's shortest route</text>
   <text name="btn-back" class="back-btn">Back</text>
 </panel>
