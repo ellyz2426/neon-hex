@@ -1,0 +1,516 @@
+{
+  "element": {
+    "sourceTag": "panel",
+    "type": "custom",
+    "children": [
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "How to Play"
+        ],
+        "properties": {
+          "class": "title"
+        },
+        "dataUid": "uid-2"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Goal"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-3"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Connect your two edges with an unbroken chain of stones. You play cyan (left to right), AI plays magenta (top to bottom)."
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-4"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Rules"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-5"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Take turns placing one stone on any empty hex. First to connect their sides wins. No draws are possible in Hex!"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-6"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Swap Rule"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-7"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "In Classic and Speed modes, after your first move, the AI may choose to swap -- taking your stone as its own. This balances first-move advantage."
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-8"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Controls"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-9"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Keyboard: Arrows move cursor, Space/Enter place, Z undo (Zen), Esc pause. Q/E rotate board, R reset view. +/- zoom in/out."
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-10"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "VR: Right thumbstick navigate, Trigger/A place, B pause, Y undo. Left thumbstick rotate board."
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-11"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Swap Rule"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-12"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "In Classic and Speed modes, after the first move, either side can swap -- taking the opponent's stone as their own. This balances the first-move advantage. Use the SWAP button on the HUD."
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-13"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Strategy"
+        ],
+        "properties": {
+          "class": "section"
+        },
+        "dataUid": "uid-14"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Control the center for strongest position"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-15"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Build bridges: two stones with two shared empty neighbors form an unblockable connection"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-16"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Watch for ladder patterns that force losing sequences"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-17"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Edge glow intensifies as chains grow toward goal edges"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-18"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "- Faint threat paths show each player's shortest route"
+        ],
+        "properties": {
+          "class": "text"
+        },
+        "dataUid": "uid-19"
+      },
+      {
+        "sourceTag": "text",
+        "type": "custom",
+        "children": [
+          "Back"
+        ],
+        "properties": {
+          "name": "btn-back",
+          "class": "back-btn"
+        },
+        "dataUid": "uid-20"
+      }
+    ],
+    "properties": {},
+    "dataUid": "uid-1"
+  },
+  "classes": {
+    "root": {
+      "content": {
+        "flexDirection": "column",
+        "alignItems": "center",
+        "gap": "6",
+        "padding": "16",
+        "backgroundColor": "#0a0a1aee",
+        "borderRadius": 12,
+        "width": "380"
+      }
+    },
+    "title": {
+      "content": {
+        "fontSize": "22",
+        "color": "#00ffff",
+        "fontWeight": "bold"
+      }
+    },
+    "section": {
+      "content": {
+        "fontSize": "14",
+        "color": "#00ccaa",
+        "fontWeight": "bold"
+      }
+    },
+    "text": {
+      "content": {
+        "fontSize": "11",
+        "color": "#aabbcc",
+        "width": "340"
+      }
+    },
+    "back-btn": {
+      "content": {
+        "fontSize": "12",
+        "color": "#6688aa",
+        "backgroundColor": "#111122",
+        "padding": "6",
+        "borderRadius": 6,
+        "cursor": "pointer"
+      }
+    }
+  },
+  "ranges": {
+    "uid-1": {
+      "start": {
+        "line": 0,
+        "column": 0
+      },
+      "end": {
+        "line": 27,
+        "column": 8
+      }
+    },
+    "root": {
+      "start": {
+        "line": 2,
+        "column": 4
+      },
+      "end": {
+        "line": 2,
+        "column": 9
+      }
+    },
+    "title": {
+      "start": {
+        "line": 3,
+        "column": 4
+      },
+      "end": {
+        "line": 3,
+        "column": 10
+      }
+    },
+    "section": {
+      "start": {
+        "line": 4,
+        "column": 4
+      },
+      "end": {
+        "line": 4,
+        "column": 12
+      }
+    },
+    "text": {
+      "start": {
+        "line": 5,
+        "column": 4
+      },
+      "end": {
+        "line": 5,
+        "column": 9
+      }
+    },
+    "back-btn": {
+      "start": {
+        "line": 6,
+        "column": 4
+      },
+      "end": {
+        "line": 6,
+        "column": 13
+      }
+    },
+    "uid-2": {
+      "start": {
+        "line": 8,
+        "column": 2
+      },
+      "end": {
+        "line": 8,
+        "column": 40
+      }
+    },
+    "uid-3": {
+      "start": {
+        "line": 9,
+        "column": 2
+      },
+      "end": {
+        "line": 9,
+        "column": 35
+      }
+    },
+    "uid-4": {
+      "start": {
+        "line": 10,
+        "column": 2
+      },
+      "end": {
+        "line": 10,
+        "column": 149
+      }
+    },
+    "uid-5": {
+      "start": {
+        "line": 11,
+        "column": 2
+      },
+      "end": {
+        "line": 11,
+        "column": 36
+      }
+    },
+    "uid-6": {
+      "start": {
+        "line": 12,
+        "column": 2
+      },
+      "end": {
+        "line": 12,
+        "column": 139
+      }
+    },
+    "uid-7": {
+      "start": {
+        "line": 13,
+        "column": 2
+      },
+      "end": {
+        "line": 13,
+        "column": 40
+      }
+    },
+    "uid-8": {
+      "start": {
+        "line": 14,
+        "column": 2
+      },
+      "end": {
+        "line": 14,
+        "column": 173
+      }
+    },
+    "uid-9": {
+      "start": {
+        "line": 15,
+        "column": 2
+      },
+      "end": {
+        "line": 15,
+        "column": 39
+      }
+    },
+    "uid-10": {
+      "start": {
+        "line": 16,
+        "column": 2
+      },
+      "end": {
+        "line": 16,
+        "column": 150
+      }
+    },
+    "uid-11": {
+      "start": {
+        "line": 17,
+        "column": 2
+      },
+      "end": {
+        "line": 17,
+        "column": 122
+      }
+    },
+    "uid-12": {
+      "start": {
+        "line": 18,
+        "column": 2
+      },
+      "end": {
+        "line": 18,
+        "column": 40
+      }
+    },
+    "uid-13": {
+      "start": {
+        "line": 19,
+        "column": 2
+      },
+      "end": {
+        "line": 19,
+        "column": 215
+      }
+    },
+    "uid-14": {
+      "start": {
+        "line": 20,
+        "column": 2
+      },
+      "end": {
+        "line": 20,
+        "column": 39
+      }
+    },
+    "uid-15": {
+      "start": {
+        "line": 21,
+        "column": 2
+      },
+      "end": {
+        "line": 21,
+        "column": 71
+      }
+    },
+    "uid-16": {
+      "start": {
+        "line": 22,
+        "column": 2
+      },
+      "end": {
+        "line": 22,
+        "column": 118
+      }
+    },
+    "uid-17": {
+      "start": {
+        "line": 23,
+        "column": 2
+      },
+      "end": {
+        "line": 23,
+        "column": 83
+      }
+    },
+    "uid-18": {
+      "start": {
+        "line": 24,
+        "column": 2
+      },
+      "end": {
+        "line": 24,
+        "column": 84
+      }
+    },
+    "uid-19": {
+      "start": {
+        "line": 25,
+        "column": 2
+      },
+      "end": {
+        "line": 25,
+        "column": 82
+      }
+    },
+    "uid-20": {
+      "start": {
+        "line": 26,
+        "column": 2
+      },
+      "end": {
+        "line": 26,
+        "column": 52
+      }
+    }
+  }
+}
